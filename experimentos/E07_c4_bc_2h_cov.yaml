@@ -1,0 +1,56 @@
+nombre_experimento: c4_bc_2h_cov
+exp_id: E080
+script_version: modelo-v4
+
+# B009 — cobertura prioritaria (alpha=50000, m_h3=200)
+# Config A: norel_heur_time=0s, time_limit=7200s
+# Cambios vs B008: alpha 10000→50000, m_h3 60→200
+# Objetivo: eliminar infactibilidad early_short (T[i]<290 min) y garantizar cobertura
+
+instancias:
+  - ../instancias/instance_C4.txt
+
+output_dir: ../resultados/E080_c4_bc_2h_cov
+save_routes: true
+repeticiones: 1
+
+grafo:
+  nu_1: 0
+  l_1: 150
+  nu_2: 0
+  l_2: 150
+  nu_3: 0
+  l_3: 150
+
+solver:
+  alpha: 50000.0
+  beta_h1: [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0]
+  beta_h2: [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
+  beta_h3: [40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0]
+  m_h1: [15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0]
+  m_h2: [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
+  m_h3: [200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0]
+  f_k: 100.0
+  Delta_2: 200.0
+  Delta_3: 60.0
+  P1a: 15.0
+  P1b: 15.0
+  P2: 30.0
+  P3a: 10.0
+  P3b: 15.0
+  D1j: -1.0
+  D2j: -1.0
+  max_jornadas_cortas: 4
+  time_limit: 7200.0
+  norel_heur_time: 0.0
+  mip_gap: 0.0001
+  threads: 10
+  verbose: false
+  mip_focus: 1
+  heuristics: 0.2
+  presolve: -1
+  cuts: -1
+  seed: 0
+
+sweep: {}
+grafo_sweep: {}

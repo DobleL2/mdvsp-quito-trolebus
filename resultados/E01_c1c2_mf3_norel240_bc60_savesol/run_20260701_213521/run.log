@@ -1,0 +1,11 @@
+[21:35:21] Experimento: E154_c1c2_mf3_norel240_bc60_savesol  |  git=09a7302  |  script_version=N/A
+[21:35:21] Instancias=1 combos_solver=1 combos_grafo=1 repeticiones=1 total_corridas=1
+[21:35:21] Warm start: ninguno
+[21:35:21] [1/1] run_0001 -> instance_C1_C2.txt | combo_solver 1 | combo_grafo 1 | rep 1
+[21:35:21]     solver=alpha=50000.0 f_k=None Delta_2=None P1a=None P1b=None P3a=None P3b=None D1j=None D2j=None max_jornadas_cortas=None tl=18000.0 norel=14400.0
+[21:35:21]     grafo=nu1=0 l1=60 nu2=0 l2=60 nu3=0 l3=60 tau_max=60
+[02:36:05]     resultado=status=LIMITE DE TIEMPO obj=3966533.0 bound=5705.000000006985 gap=0.9985617162393438 cpu=18000.12s veh=50 no_cub=76 rutas=50
+[02:36:08]     alerta=gantt_run no generado: '/Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/figuras/gantt/E154_c1c2_mf3_norel240_bc60_savesol/gantt_run_0001_C1_C2.png' is not in the subpath of '/Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/Modelo'
+[02:36:11]     alerta=gantt_primer_viaje no generado: '/Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/figuras/gantt/E154_c1c2_mf3_norel240_bc60_savesol/gantt_run_0001_C1_C2_primer_viaje.png' is not in the subpath of '/Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/Modelo'
+[02:36:11] Resumen final: corridas=1, corridas_con_rutas=1, mejor_obj=3966533.0, mejor_run=run_0001
+[02:36:11] Resultados guardados en: /Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/Modelo/experimentos/E154_c1c2_mf3_norel240_bc60_savesol/run_20260701_213521/resultados.csv

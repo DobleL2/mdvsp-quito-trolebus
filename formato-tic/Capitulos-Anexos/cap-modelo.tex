@@ -1,0 +1,1824 @@
+\chapter{Modelo de asignación de flota multi-depósito con pausas laborales}
+\label{cap:modelo}
+
+El problema de asignación de flota multi-depósito
+(\emph{Multi-Depot Vehicle Scheduling Problem}, MD-VSP) consiste en cubrir un
+conjunto de viajes con horario fijo mediante vehículos que inician y terminan
+sus rutas de servicio en un conjunto de depósitos, minimizando la flota
+despachada y el costo operativo, además de alguna función objetivo
+específica, como el número requerido de unidades o el tiempo muerto entre
+viajes. En su formulación clásica, cada vehículo encadena viajes temporalmente
+compatibles a lo largo del día; la extensión que se desarrolla en este capítulo
+incorpora, además, restricciones laborales que configuran la estructura de la
+ruta para que la misma pueda ser posteriormente asignada a una o dos jornadas
+de conductores. El modelo debe, por tanto, decidir no solo qué viajes cubre
+cada vehículo, sino también cuándo intercala cada pausa, cuándo se produce la
+transición entre jornadas, o restricciones sobre la duración de cada jornada.
+
+En la operación real del Trolebús, cada ruta de servicio se organiza en una o
+dos jornadas de conductor. Una ruta de una jornada (8~h) cubre los viajes de
+un único conductor con una sola pausa para descanso intermedia; una ruta de dos
+jornadas (16~h) encadena dos conductores mediante un punto de relevo —una
+pausa de aproximadamente 30~min en la que se realiza el cambio de turno— y
+añade, además, una segunda pausa para descanso dentro de la segunda jornada.
+Estas tres pausas (pausa para descanso, relevo, pausa para descanso) son, precisamente, los
+tres tipos de conexión con pausa que estructuran la ruta en el
+modelo (Sección~\ref{sec:multigrafo}).
+
+Las pausas dividen cada ruta de servicio en tramos consecutivos de conducción,
+denominados \emph{etapas}. Una ruta de una jornada consta de dos etapas: la
+primera abarca los viajes realizados antes de la pausa para descanso de su
+único conductor, y la segunda los viajes posteriores, hasta el retorno al
+depósito. Una ruta de dos jornadas consta de cuatro etapas, separadas —en ese
+orden— por la pausa para descanso del primer conductor, el relevo y la pausa
+para descanso del segundo conductor. En el modelo las etapas se numeran de
+0 a 3: la primera etapa corresponde a $P=0$, la segunda a $P=1$, y así
+sucesivamente, de modo que una ruta de una jornada emplea las etapas 0 y 1,
+y una ruta de dos jornadas las etapas 0 a 3. La Figura~\ref{fig:d6_estados}
+representa esta estructura como una máquina de estados y la
+Figura~\ref{fig:ejemplo_ruta} ilustra, sobre una línea de tiempo, una ruta de
+dos jornadas concreta.
+
+El enfoque que se adopta representa la compatibilidad temporal entre viajes como
+un \emph{multigrafo con arcos tipados}: cada arco codifica la transición entre dos
+viajes (o entre un depósito y un viaje) y su tipo $A_0$--$A_4$ indica la
+naturaleza de la conexión —inicio de ruta, conexión directa, pausa para descanso,
+relevo o fin de ruta—. Sobre este multigrafo se construye una formulación de
+programación lineal entera mixta (MILP) en la que las variables de flujo
+seleccionan los arcos activos, mientras un conjunto de variables auxiliares
+propaga el tiempo de reloj acumulado ($T_i$) y la etapa de la ruta ($P_i$) a lo
+largo de cada ruta; $P_i \in \{0,1,2,3\}$ identifica la etapa en la que se
+realiza el viaje $i$, y avanza cada vez que se usa un arco de tipo pausa para
+descanso o relevo (Figura~\ref{fig:d6_estados}). Las restricciones laborales
+se modelan como \emph{ventanas suaves}, cuyas violaciones se penalizan en el
+objetivo en lugar de generar infactibilidad, lo que dota al modelo de la
+flexibilidad necesaria para operar sobre instancias reales.
+
+% ---- D6: Máquina de estados (estructura de una ruta de servicio) ----
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth,
+    node distance = 2.8cm,
+    state/.style  = {
+      circle, draw, thick,
+      minimum size = 1.1cm, inner sep=2pt,
+      font=\bfseries\small
+    },
+    iostate/.style = {
+      rectangle, draw, thick, rounded corners=4pt,
+      minimum width=1.4cm, minimum height=0.8cm,
+      font=\small
+    },
+    arcA0/.style  = {->, thick, colorA0},
+    arcA1/.style  = {->, thick, colorA1, dashed},
+    arcA2/.style  = {->, thick, colorA2},
+    arcA3/.style  = {->, thick, colorA3},
+    arcA4/.style  = {->, thick, colorA4},
+    lbl/.style    = {font=\footnotesize, inner sep=2pt}
+  ]
+
+  %% Nodos
+  \node[iostate]                      (inicio) {Inicio};
+  \node[state, right=2.2cm of inicio] (E0)     {$P=0$};
+  \node[state, right=2.2cm of E0]    (E1)     {$P=1$};
+  \node[state, right=2.2cm of E1]    (E2)     {$P=2$};
+  \node[state, right=2.2cm of E2]    (E3)     {$P=3$};
+  \node[iostate, below=2.0cm of E1,
+        xshift=1.4cm]                 (fin)    {Fin};
+
+  %% A_0: inicio → E0
+  \draw[arcA0] (inicio) -- node[above,lbl] {$A_0$} (E0);
+
+  %% A_1: self-loops (conexión directa, sin cambio de etapa)
+  \draw[arcA1] (E0) to[out=100,in=80,looseness=4]
+    node[above,lbl,colorA1] {$A_1$} (E0);
+  \draw[arcA1] (E1) to[out=100,in=80,looseness=4]
+    node[above,lbl,colorA1] {$A_1$} (E1);
+  \draw[arcA1] (E2) to[out=100,in=80,looseness=4]
+    node[above,lbl,colorA1] {$A_1$} (E2);
+  \draw[arcA1] (E3) to[out=100,in=80,looseness=4]
+    node[above,lbl,colorA1] {$A_1$} (E3);
+
+  %% A_2: E0→E1 y E2→E3 (pausa para descanso)
+  \draw[arcA2] (E0) -- node[above,lbl,colorA2,align=center]
+    {$A_2$\\\tiny pausa descanso} (E1);
+  \draw[arcA2] (E2) -- node[above,lbl,colorA2,align=center]
+    {$A_2$\\\tiny pausa descanso} (E3);
+
+  %% A_3: E1→E2 (relevo)
+  \draw[arcA3] (E1) -- node[above,lbl,colorA3,align=center]
+    {$A_3$\\\tiny relevo} (E2);
+
+  %% A_4: E1→fin (ruta de una jornada) y E3→fin (ruta de dos jornadas)
+  \draw[arcA4] (E1) to[out=-90,in=150]
+    node[left,lbl,colorA4,align=center,xshift=-1pt]
+    {$A_4$\\\tiny 8 h} (fin);
+  \draw[arcA4] (E3) to[out=-90,in=30]
+    node[right,lbl,colorA4,align=center,xshift=1pt]
+    {$A_4$\\\tiny 16 h} (fin);
+
+  %% Leyenda compacta (abajo a la izquierda)
+  \begin{scope}[xshift=-0.4cm, yshift=-3.6cm]
+    \node[anchor=west, font=\footnotesize\bfseries] at (0,0)  {Leyenda:};
+    \draw[arcA0] (0,-0.45) -- ++(0.7,0)
+      node[right,font=\footnotesize] {$A_0$ — inicio de ruta};
+    \draw[arcA1,dashed] (0,-0.90) -- ++(0.7,0)
+      node[right,font=\footnotesize] {$A_1$ — conexión directa (sin cambio)};
+    \draw[arcA2] (0,-1.35) -- ++(0.7,0)
+      node[right,font=\footnotesize] {$A_2$ — pausa para descanso ($P \mathrel{+}= 1$)};
+    \draw[arcA3] (0,-1.80) -- ++(0.7,0)
+      node[right,font=\footnotesize] {$A_3$ — pausa de relevo ($P \mathrel{+}= 1$)};
+    \draw[arcA4] (0,-2.25) -- ++(0.7,0)
+      node[right,font=\footnotesize] {$A_4$ — fin de ruta};
+  \end{scope}
+
+  \end{tikzpicture}
+  \caption{Estructura de una ruta de servicio, representada como una máquina
+           de estados. Existen dos tipos de rutas: rutas de dos etapas
+           (asignadas a un único conductor) y rutas de cuatro etapas
+           (asignadas a dos conductores). La primera etapa ($P=0$) comprende
+           todos los viajes realizados desde el inicio de la ruta hasta la
+           pausa para descanso del primer (o del único) conductor; la segunda
+           etapa ($P=1$), los viajes desde esa pausa hasta el relevo o, en
+           rutas de un solo conductor, hasta el retorno al depósito; la
+           tercera etapa ($P=2$), los viajes desde el relevo hasta la pausa
+           para descanso del segundo conductor; y la cuarta etapa ($P=3$),
+           los viajes desde esa segunda pausa hasta el retorno al depósito.}
+  \label{fig:d6_estados}
+\end{figure}
+
+A modo de ejemplo, la Figura~\ref{fig:ejemplo_ruta} muestra una ruta de dos
+jornadas que inicia a las 05:30. El primer conductor cubre tres viajes en la
+etapa~0 ($P=0$); hacia las 09:30 el vehículo intercala la pausa para descanso
+(arco $A_2$), con lo que los viajes siguientes pertenecen a la etapa~1
+($P=1$). Alrededor de las 13:30 se produce el relevo (arco $A_3$): el segundo
+conductor toma el vehículo y los viajes pasan a la etapa~2 ($P=2$). Tras la
+pausa para descanso del segundo conductor, cerca de las 17:30, los viajes
+finales se realizan en la etapa~3 ($P=3$) y la ruta concluye con el retorno
+al depósito hacia las 21:30 (arco $A_4$). Una ruta de una jornada, en cambio,
+terminaría con el retorno al depósito al final de la etapa~1, alrededor de
+las 13:30.
+
+% ---- Ejemplo: ruta de dos jornadas sobre una línea de tiempo ----
+\begin{figure}[H]
+\centering
+% x = 0.0125 cm/min (960 min → 12 cm). Tiempo 0 de la ruta = 05:30.
+% Pausas centradas en D1=240, D2=480, D3=720 (parámetros del Cap. 4).
+\begin{tikzpicture}[x=0.0125cm, y=1cm, >=Stealth]
+
+% ---- Llaves superiores: jornadas de conductor ----
+\draw[decorate, decoration={brace, amplitude=5pt}, thick, black!60]
+  (0,1.55) -- (480,1.55)
+  node[midway, above=6pt, font=\footnotesize\bfseries, black!70]
+  {Jornada 1 (conductor A)};
+\draw[decorate, decoration={brace, amplitude=5pt}, thick, black!60]
+  (490,1.55) -- (960,1.55)
+  node[midway, above=6pt, font=\footnotesize\bfseries, black!70]
+  {Jornada 2 (conductor B)};
+
+% ---- Bandas de etapa ----
+\fill[blue!14]   (0,0.35)   rectangle (225,1.05);
+\fill[green!14]  (255,0.35) rectangle (465,1.05);
+\fill[orange!16] (495,0.35) rectangle (705,1.05);
+\fill[violet!14] (735,0.35) rectangle (960,1.05);
+
+% Etiquetas de etapa
+\node[font=\scriptsize\bfseries, blue!70]         at (112,1.28) {Etapa 0 ($P=0$)};
+\node[font=\scriptsize\bfseries, green!55!black]  at (360,1.28) {Etapa 1 ($P=1$)};
+\node[font=\scriptsize\bfseries, orange!85!black] at (600,1.28) {Etapa 2 ($P=2$)};
+\node[font=\scriptsize\bfseries, violet!80]       at (847,1.28) {Etapa 3 ($P=3$)};
+
+% ---- Pausas (franjas estrechas por tipo de arco) ----
+\fill[colorA2!30] (225,0.35) rectangle (255,1.05);
+\fill[colorA3!35] (465,0.35) rectangle (495,1.05);
+\fill[colorA2!30] (705,0.35) rectangle (735,1.05);
+\node[font=\tiny, colorA2!85!black, rotate=90] at (240,0.70) {pausa $A_2$};
+\node[font=\tiny, colorA3!60!black, rotate=90] at (480,0.70) {relevo $A_3$};
+\node[font=\tiny, colorA2!85!black, rotate=90] at (720,0.70) {pausa $A_2$};
+
+% ---- Viajes (bloques oscuros; los huecos intermedios son conexiones A_1) ----
+\foreach \xa/\xb in {15/75, 90/150, 165/225,
+                     255/315, 330/390, 405/465,
+                     495/555, 570/630, 645/705,
+                     735/795, 810/870, 885/945}{
+  \fill[black!55] (\xa,0.50) rectangle (\xb,0.90);
+}
+
+% ---- Inicio y fin de ruta ----
+\draw[->, colorA0, thick] (-38,0.70) -- (10,0.70);
+\node[left, font=\tiny, colorA0] at (-38,0.70) {$A_0$};
+\draw[->, colorA4, thick] (950,0.70) -- (998,0.70);
+\node[right, font=\tiny, colorA4] at (998,0.70) {$A_4$};
+
+% ---- Eje temporal ----
+\draw[->, black!60, thick] (0,0) -- (995,0)
+  node[right, font=\tiny, black!60] {hora};
+\foreach \x/\hhmm in {0/{05:30}, 120/{07:30}, 240/{09:30}, 360/{11:30},
+                      480/{13:30}, 600/{15:30}, 720/{17:30},
+                      840/{19:30}, 960/{21:30}}{
+  \draw[black!40] (\x,-0.08) -- (\x,0.08);
+  \node[below, font=\tiny, black!55] at (\x,-0.10) {\hhmm};
+}
+
+\end{tikzpicture}
+\caption{Ejemplo de una ruta de servicio de dos jornadas sobre una línea de
+  tiempo (inicio 05:30, retorno al depósito 21:30). Los bloques oscuros son
+  los viajes cubiertos y los huecos entre ellos, conexiones directas ($A_1$);
+  las bandas coloreadas indican la etapa ($P$) en la que se realiza cada
+  viaje y las franjas estrechas, las tres pausas que separan las etapas. La
+  llave superior muestra cómo la ruta se descompone en las jornadas de sus
+  dos conductores. Una ruta de una jornada termina, en cambio, con el retorno
+  al depósito ($A_4$) al final de la etapa~1.}
+\label{fig:ejemplo_ruta}
+\end{figure}
+
+El capítulo se organiza como sigue. En las Secciones 3.1--3.3 se establecen los
+ingredientes del modelo: los conjuntos e índices, los parámetros del problema y
+el multigrafo de compatibilidad temporal, con su definición de nodos y arcos y
+sus funciones de costo (Sección~\ref{sec:multigrafo}).
+Finalmente, la Sección~\ref{sec:formulacion} presenta la formulación MILP
+completa: las variables de decisión, la función objetivo, las restricciones de
+cobertura y conservación de flujo, la propagación de $T$ y $P$
+(Sección~\ref{sec:propTP}), las ventanas de tiempo suaves para la duración de
+cada etapa y el control de rutas de una jornada
+(Sección~\ref{sec:jornadascortas}).
+
+\section{Conjuntos e índices}
+
+Los tres conjuntos básicos del modelo son los viajes a cubrir, los depósitos que
+albergan la flota y los arcos que conectan ambos en el multigrafo de compatibilidad
+temporal (también conocido como \emph{multigrafo de conexiones}). El índice de
+tipo de arco~$l$ distingue la naturaleza de cada
+transición y será, en adelante, la clave que vincula la geometría temporal con
+las etapas de la ruta.
+
+\begin{itemize}
+  \item $N$: conjunto finito de viajes (tareas de transporte).
+  \item $K$: conjunto finito de depósitos (o bases operativas).
+  \item $A = A_0 \cup A_1 \cup A_2 \cup A_3 \cup A_4$: conjunto de arcos del multigrafo de
+        compatibilidad temporal (definido formalmente en la Sección~\ref{sec:multigrafo}).
+  \item $l \in \{0,1,2,3,4\}$: índice de tipo de arco.
+        \begin{itemize}
+          \item $l = 0$: arcos de inicio de ruta (salida desde el depósito).
+          \item $l = 1$: conexión directa entre viajes consecutivos (sin pausa).
+          \item $l = 2$: pausa para descanso entre dos viajes consecutivos.
+          \item $l = 3$: pausa de relevo entre dos viajes consecutivos.
+          \item $l = 4$: arcos de fin de ruta (retorno al depósito).
+        \end{itemize}
+\end{itemize}
+
+%============================================================
+\section{Parámetros del problema}
+
+Los parámetros del modelo se agrupan en cinco bloques: los datos de cada viaje,
+la capacidad y costo de cada depósito, las ventanas de compatibilidad temporal
+que determinan qué arcos existen, los parámetros que fijan la estructura de las
+rutas de servicio y, por último, las penalizaciones y constantes Big-$M$ que
+gobiernan la función objetivo y la relajación lineal. Salvo indicación en
+contrario, todos los valores se expresan en minutos enteros.
+
+\paragraph{Datos de viajes.}
+Para cada viaje $i \in N$:
+\begin{itemize}
+  \item $a_i \in \mathbb{Z}_{\ge 0}$: tiempo de inicio (minutos).
+  \item $b_i \in \mathbb{Z}_{> a_i}$: tiempo de fin (minutos).
+  \item $d_i := b_i - a_i$: duración del viaje.
+\end{itemize}
+
+\paragraph{Datos de depósitos.}
+Para cada depósito $k \in K$:
+\begin{itemize}
+  \item $C_k \in \mathbb{Z}_{>0}$: número máximo de vehículos disponibles.
+  \item $f_k \ge 0$: costo fijo por vehículo despachado desde $k$.
+\end{itemize}
+
+\paragraph{Ventanas de compatibilidad temporal.}
+Para cada tipo de arco $l \in \{1, 2, 3\}$:
+\begin{itemize}
+  \item $\nu_l \in \mathbb{Z}_{\ge 0}$: tiempo muerto mínimo admisible.
+  \item $\ell_l \in \mathbb{Z}_{>\nu_l}$: tiempo muerto máximo admisible.
+\end{itemize}
+\noindent Los valores de $[\nu_l,\ell_l]$ empleados en las instancias de este
+trabajo se documentan junto con la construcción de instancias en el
+Capítulo~\ref{cap:resultados} (Sección~\ref{sec:parametros}).
+
+\paragraph{Parámetros de la estructura de rutas.}
+\begin{itemize}
+  \item $D_1$, $D_2$, $D_3$, $D_4$: centros temporales de la primera pausa para
+        descanso, del relevo, de la segunda pausa para descanso y horizonte
+        máximo de operación, respectivamente.
+  \item $\hat{P}_1^{(a)}$, $\hat{P}_1^{(b)}$: tiempos preoperacionales de primera
+        y segunda jornada.
+  \item $\hat{P}_2$: duración objetivo de la pausa para descanso.
+  \item $\hat{P}_3^{(a)}$, $\hat{P}_3^{(b)}$: tiempos posoperacionales al cierre de
+        primera y segunda jornada.
+  \item $D_1^{-}, D_1^{+}$: cotas inferior y superior de la ventana admisible
+        de $T_i$ en torno a la pausa para descanso de la primera jornada
+        (centrada en $D_1$).
+  \item $D_3^{-}, D_3^{+}$: cotas análogas para la pausa para descanso de la
+        segunda jornada (centrada en $D_3$).
+\end{itemize}
+\noindent
+Los valores numéricos de todos estos parámetros —incluidos los empleados en los
+experimentos reportados en este trabajo— se documentan en el
+Capítulo~\ref{cap:resultados} (Sección~\ref{sec:parametros}).
+
+\paragraph{Penalizaciones.}
+\begin{itemize}
+  \item $\alpha > 0$: penalización por viaje sin cubrir.
+  \item $\beta_{\omega}^{h} \ge 0$: penalización por unidad de violación de ventana
+        suave, $\omega \in \{0,\ldots,8\}$, $h \in \{1,2,3\}$.
+  \item $m_{\omega}^{1},\, m_{\omega}^{2},\, m_{\omega}^{3} \ge 0$: cotas de
+        zonas 1, 2 y 3 de violación.
+  \item $D_{\mathrm{1jor}} := D_2 - \hat{P}_3^{(a)}$~[min]: tiempo objetivo de término
+        para rutas de una jornada. Coincide con el límite superior de la
+        ventana de etapa~1 (ec.~\eqref{eq:ventanas}, $w{=}2$), de modo que el
+        objetivo de término no exige nada más estricto que la propia ventana
+        temporal.
+  \item $D_{\mathrm{2jor}} := D_4 - \hat{P}_3^{(b)}$~[min]: tiempo objetivo de término
+        para rutas de dos jornadas.
+\end{itemize}
+\noindent\textbf{Nota.} $D_{\mathrm{1jor}}$ y $D_{\mathrm{2jor}}$ son parámetros configurables de
+forma independiente; el valor derivado arriba es el que usa el solver por
+defecto y el que se empleó en todos los experimentos reportados en este
+trabajo (valores numéricos en el Capítulo~\ref{cap:resultados},
+Sección~\ref{sec:parametros}).
+
+\paragraph{Constantes Big-$M$.}
+\begin{itemize}
+  \item $\Pi_T := 2D_4$: cota superior para $T_i$, empleada en las
+        restricciones de propagación de $T$ (Sección~\ref{sec:propTP}).
+  \item $\Pi_P := 4$: cota superior para la relajación Big-$M$ de $P_i$. Aunque
+        $P_i \in \{0,1,2,3\}$, el peor caso de la restricción de propagación
+        (Sección~\ref{sec:propTP}) ocurre cuando $P_i=3$, el arco activo
+        incrementa la etapa en $1$ y $P_j=0$: se requiere
+        $\Pi_P \ge 3 + 1 - 0 = 4$ para que la restricción quede correctamente
+        relajada cuando el arco no se usa.
+  \item $N_{1\text{-jor}} \in \mathbb{Z}_{\ge 0}$: máximo número de rutas de una jornada.
+\end{itemize}
+
+\noindent\textbf{Supuesto de integralidad temporal.}\;
+Todos los tiempos se expresan en \emph{minutos enteros}:
+$a_i,\, b_i \in \mathbb{Z}_{\ge 0}$ para todo $i \in N$.
+Bajo este supuesto, $d_i$, $\tau_{ij}$ y $T_i$ son también enteros.
+
+%============================================================
+\section{Multigrafo de compatibilidad}
+\label{sec:multigrafo}
+
+Esta estructura es formalmente un \emph{multigrafo dirigido}: entre un mismo
+par de nodos pueden coexistir varios arcos paralelos, uno por cada tipo
+compatible $l \in \{1,2,3\}$, lo que descarta un dígrafo simple como modelo
+adecuado.
+
+Sea $\tau_{ij} := a_j - b_i$ el \emph{tiempo muerto} entre el fin del viaje $i$
+y el inicio del viaje $j$.
+
+\paragraph{Nodos.}
+$N \cup \{s_k, t_k : k \in K\}$, donde $s_k$ es la fuente y $t_k$ el sumidero
+del depósito $k$.
+
+\paragraph{Arcos.}
+\begin{align*}
+  A_0 &= \{(s_k,\, j,\, k,\, 0) : j \in N,\; k \in K\},\\
+  A_1 &= \{(i,\, j,\, k,\, 1) : i,j \in N,\; k \in K,\; \nu_1 \le \tau_{ij} \le \ell_1\},\\
+  A_2 &= \{(i,\, j,\, k,\, 2) : i,j \in N,\; k \in K,\; \nu_2 \le \tau_{ij} \le \ell_2\},\\
+  A_3 &= \{(i,\, j,\, k,\, 3) : i,j \in N,\; k \in K,\; \nu_3 \le \tau_{ij} \le \ell_3\},\\
+  A_4 &= \{(i,\, t_k,\, k,\, 4) : i \in N,\; k \in K\}.
+\end{align*}
+\noindent Adicionalmente, el número de arcos entre un par de nodos viaje se
+multiplica por el número de depósitos, pues cada arco está indexado también
+por $k \in K$.
+
+\medskip
+\noindent\textbf{Convención de colores (consistente en todos los diagramas):}
+\begin{itemize}\setlength\itemsep{0pt}
+  \item \textcolor{colorA0}{$A_0$} — arcos de inicio de ruta (negro)
+  \item \textcolor{colorA1}{$A_1$} — conexión directa entre viajes (azul)
+  \item \textcolor{colorA2}{$A_2$} — pausa para descanso (rojo)
+  \item \textcolor{colorA3}{$A_3$} — pausa de relevo (verde)
+  \item \textcolor{colorA4}{$A_4$} — fin de ruta / retorno al depósito (naranja)
+\end{itemize}
+
+% ---- D1: Multigrafo de compatibilidad temporal ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >=Stealth, scale=0.88,
+  depot/.style={
+    circle, draw=black!70, thick, fill=gray!12,
+    minimum size=1.1cm, font=\small\bfseries, align=center
+  },
+  trip/.style={
+    rectangle, draw=black!70, thick, fill=white,
+    minimum width=2.6cm, minimum height=1.0cm,
+    align=center, font=\small\bfseries
+  },
+  lbl/.style={font=\tiny, inner sep=1.5pt}
+]
+
+% ================================================================
+% NODOS
+% ================================================================
+\node[depot] (sk) at (-2.2, 0) {$s_0$};
+\node[trip]  (i1) at ( 1.8, 0)
+  {$i_1$\\[-1pt]\tiny 06:00\,--\,07:00};
+\node[trip]  (i2) at ( 6.0, 0)
+  {$i_2$\\[-1pt]\tiny 07:10\,--\,08:30};
+\node[trip]  (i3) at (10.2, 0)
+  {$i_3$\\[-1pt]\tiny 09:00\,--\,10:30};
+\node[depot] (tk) at (13.8, 0) {$t_0$};
+
+% ================================================================
+% A_0: s_0 → cada viaje  (inicio de ruta)
+% ================================================================
+\draw[->, colorA0, thick]
+  (sk) to[bend left=28]
+  node[above, lbl, colorA0, pos=0.45] {$A_0$} (i1.north west);
+
+\draw[->, colorA0, thick]
+  (sk) to[bend left=40]
+  node[above, lbl, colorA0, pos=0.5] {$A_0$} (i2.north west);
+
+\draw[->, colorA0, thick]
+  (sk) to[bend right=22]
+  node[below, lbl, colorA0, pos=0.4] {$A_0$} (i3.south west);
+
+% ================================================================
+% A_1, A_2, A_3 paralelos: i1 → i2  (τ_{12} = 10 min)
+% ================================================================
+% A_1 — conexión directa (curva arriba)
+\draw[->, colorA1, thick]
+  (i1.north east) to[bend left=28]
+  node[above, lbl, colorA1, align=center]
+    {$A_1$\\[-1pt]\tiny $\tau=10$} (i2.north west);
+
+% A_2 — pausa para descanso (recto por el centro)
+\draw[->, colorA2, thick]
+  (i1.east) to[out=5, in=175]
+  node[below, lbl, colorA2, align=center, pos=0.5]
+    {$A_2$\\[-1pt]\tiny $\tau=10$} (i2.west);
+
+% A_3 — relevo (curva abajo)
+\draw[->, colorA3, thick]
+  (i1.south east) to[bend right=28]
+  node[below, lbl, colorA3, align=center]
+    {$A_3$\\[-1pt]\tiny $\tau=10$} (i2.south west);
+
+% ================================================================
+% A_1, A_2, A_3 paralelos: i2 → i3  (τ_{23} = 30 min)
+% ================================================================
+\draw[->, colorA1, thick]
+  (i2.north east) to[bend left=22]
+  node[above, lbl, colorA1, align=center]
+    {$A_1$\\[-1pt]\tiny $\tau=30$} (i3.north west);
+
+\draw[->, colorA2, thick]
+  (i2.east) to[out=5, in=175]
+  node[below, lbl, colorA2, align=center, pos=0.5]
+    {$A_2$\\[-1pt]\tiny $\tau=30$} (i3.west);
+
+\draw[->, colorA3, thick]
+  (i2.south east) to[bend right=22]
+  node[below, lbl, colorA3, align=center]
+    {$A_3$\\[-1pt]\tiny $\tau=30$} (i3.south west);
+
+% ================================================================
+% Sin arco i1 → i3  (τ_{13} = 120 > 60 = ℓ_l)
+% ================================================================
+\draw[gray!35, dashed, thin, ->]
+  (i1.north) to[bend left=50]
+  node[above, font=\tiny, gray!55, align=center, pos=0.5]
+    {$\tau_{13}=120>\ell_l$\\[-1pt]sin arco}
+  (i3.north);
+
+% ================================================================
+% A_4: cada viaje → t_0  (fin de ruta)
+% ================================================================
+\draw[->, colorA4, thick]
+  (i1.south east) to[bend right=30]
+  node[below, lbl, colorA4, pos=0.35] {$A_4$} (tk.south west);
+
+\draw[->, colorA4, thick]
+  (i2.south east) to[bend right=15]
+  node[below, lbl, colorA4, pos=0.5] {$A_4$} (tk.west);
+
+\draw[->, colorA4, thick]
+  (i3.east) to[out=0, in=170]
+  node[above, lbl, colorA4, pos=0.6] {$A_4$} (tk.west);
+
+% ================================================================
+% LEYENDA  (esquina inferior izquierda)
+% ================================================================
+\begin{scope}[xshift=-2.2cm, yshift=-2.8cm]
+  \node[anchor=west, font=\footnotesize\bfseries] at (0, 0) {Leyenda:};
+  \foreach \col/\lbl/\desc [count=\i] in {
+    colorA0/{$A_0$}/{inicio de ruta\; ($s_k \to j$)},
+    colorA1/{$A_1$}/{conexión directa\; ($\nu_1 \le \tau \le \ell_1$)},
+    colorA2/{$A_2$}/{pausa para descanso\; ($\nu_2 \le \tau \le \ell_2$)},
+    colorA3/{$A_3$}/{pausa de relevo\; ($\nu_3 \le \tau \le \ell_3$)},
+    colorA4/{$A_4$}/{fin de ruta\;  ($i \to t_k$)}
+  }{
+    \draw[\col, ->, thick]
+      (0, {-0.55*\i}) -- ++(0.7, 0)
+      node[right, font=\footnotesize, black]
+        {\lbl\; --- \desc};
+  }
+\end{scope}
+
+\end{tikzpicture}
+
+\caption{Multigrafo de compatibilidad temporal (ejemplo con 1 depósito y 3 viajes).
+  Los arcos $A_0$ (negro) conectan la fuente $s_k$ del depósito con los viajes;
+  $A_4$ (naranja) conectan los viajes con el sumidero $t_k$.
+  Para cada par $(i,j)$ con $\nu_l \le \tau_{ij} \le \ell_l$
+  se crean hasta 3 arcos paralelos ($A_1$, $A_2$, $A_3$).
+  El par $(i_1, i_3)$ no tiene arco porque $\tau_{13}=120>\ell_l=60$.}
+\label{fig:d1_digrafo}
+\end{figure}
+
+%------------------------------------------------------------
+Una vez definida la estructura del multigrafo, se especifica a continuación el
+costo asociado a cada tipo de arco.
+
+Para los arcos en $A_1 \cup A_2 \cup A_3$, el costo es una \emph{función a
+trozos} del tiempo muerto~$\tau_{ij}$ que separa los dos viajes que conecta,
+y está dado por un \emph{tiempo muerto ideal} propio de cada tipo de arco: un
+rango de $\tau$ en el que la conexión resulta natural y su costo es nulo, y
+fuera del cual el costo crece de forma progresiva para disuadir —sin
+prohibir— su uso. Así, una
+conexión directa ($A_1$) prefiere un enlace ágil sin espera excesiva, una pausa
+para descanso ($A_2$) prefiere una duración cercana a su valor objetivo, y un relevo
+($A_3$) prefiere la ventana en la que el cambio de conductor es operativamente
+viable. De este modo, el optimizador tiende espontáneamente a construir rutas
+con pausas bien dimensionadas, y solo se aparta del ideal cuando la cobertura de
+los viajes lo exige. Los arcos de inicio y fin de ruta ($A_0$, $A_4$) tienen
+costo nulo, pues no representan una espera sino el despacho o el retorno del
+vehículo.
+
+Formalmente, el costo $c_{ijl}$ de un arco $(i,j,k,l) \in A$ es independiente del
+depósito $k$:
+
+\[
+  c_{ijl} \;=\;
+  \begin{cases}
+    0                    & l \in \{0,4\},\\[4pt]
+    \text{penViajes}(\tau_{ij})   & l = 1,\\[4pt]
+    \text{penDescanso}(\tau_{ij}) & l = 2,\\[4pt]
+    \text{costo\_A3}(\tau_{ij})   & l = 3,
+  \end{cases}
+\]
+con
+\[
+  \text{penViajes}(\tau)=
+  \begin{cases}
+    45-15\tau & 0\le\tau<2,\\
+    5(5-\tau) & 2\le\tau<5,\\
+    0         & 5\le\tau\le10,\\
+    5(\tau-10)& 10<\tau\le13,\\
+    15\tau-180& \tau>13,
+  \end{cases}
+\]
+\[
+  \text{penDescanso}(\tau)=
+  \begin{cases}
+    \dfrac{(30-\tau)^2}{4} & \tau\le30,\\[6pt]
+    \tau-30                 & \tau>30,
+  \end{cases}
+\]
+\[
+  \text{costo\_A3}(\tau)=
+  \begin{cases}
+    0          & 15\le\tau\le25,\\
+    15-\tau    & \tau<15,\\
+    \tau-25    & \tau>25.
+  \end{cases}
+\]
+
+% ---- D2: Funciones de costo ----
+\begin{figure}[H]
+\centering
+% Escala: x = 0.15cm/min  (60 min → 9 cm)
+%         y = 0.10cm/unidad (60 ud → 6 cm)
+% Se trunca en y=60; las flechas indican que la curva continúa fuera del rango.
+% Puntos clave verificados algebraicamente (ver Sección 4).
+\begin{tikzpicture}[x=0.15cm, y=0.10cm, >=Stealth]
+
+% ================================================================
+% FONDO: zonas de costo cero sombreadas
+% ================================================================
+\fill[blue!8]      ( 5,0) rectangle (10,62);  % A_1: c=0 en [5,10]
+\fill[green!8]     (15,0) rectangle (25,62);  % A_3: c=0 en [15,25]
+
+% ================================================================
+% GRID HORIZONTAL LIGERO
+% ================================================================
+\foreach \c in {20,40,60} {
+  \draw[gray!22, thin] (0,\c) -- (60,\c);
+}
+
+% ================================================================
+% LÍNEAS GUÍA VERTICALES EN BREAKPOINTS
+% ================================================================
+% A_1: límites de zona cero
+\foreach \t in {5,10} {
+  \draw[blue!25, thin, dashed] (\t,0) -- (\t,62);
+}
+% A_3: límites de zona cero
+\foreach \t in {15,25} {
+  \draw[green!35, thin, dashed] (\t,0) -- (\t,62);
+}
+% A_2: mínimo en τ=30
+\draw[colorA2!30, thin, dashed] (30,0) -- (30,62);
+
+% ================================================================
+% EJES
+% ================================================================
+\draw[->, black!65, thick] (-2,0) -- (63,0)
+  node[right, font=\small] {$\tau_{ij}$ [min]};
+\draw[->, black!65, thick] (0,-2) -- (0,66)
+  node[above, font=\small] {$c_{ijl}$};
+
+% Ticks x (múltiplos de 10)
+\foreach \t in {0,10,20,30,40,50,60} {
+  \draw[black!50] (\t,-0.7) -- (\t,0.7);
+  \node[below, font=\tiny, black!60] at (\t,-1.3) {\t};
+}
+% Ticks x breakpoints (marcas menores)
+\foreach \t in {5,15,25} {
+  \draw[black!40] (\t,-0.4) -- (\t,0.4);
+  \node[below, font=\tiny, black!45] at (\t,-1.2) {\t};
+}
+% τ=13: cambio de pendiente de penViajes
+\draw[black!35] (13,-0.4) -- (13,0.4);
+\node[below, font=\tiny, black!40] at (13,-1.2) {13};
+
+% Ticks y
+\foreach \c in {0,20,40,60} {
+  \draw[black!50] (-0.6,\c) -- (0.6,\c);
+  \node[left, font=\tiny, black!60] at (-0.9,\c) {\c};
+}
+
+% ================================================================
+% CURVA 1: penViajes(τ)  —  A_1  (azul)
+%   [0,2]:  45−15τ     [2,5]:  5(5−τ)
+%   [5,10]: 0          [10,13]: 5(τ−10)
+%   [13,∞): 15τ−180   → clip en τ=16 (c=60)
+% ================================================================
+\draw[colorA1, ultra thick]
+  (0,45) -- (2,15) -- (5,0) -- (10,0) -- (13,15) -- (16,60);
+\draw[->, colorA1, thick] (16,60) -- (16,65);
+
+% ================================================================
+% CURVA 2: penDescanso(τ)  —  A_2  (rojo)
+%   [0,30]: (30−τ)²/4  → clip en τ≈14.51 (c=60)
+%   [30,∞): τ−30
+% Puntos cuadráticos exactos usados para suavizado:
+%   τ=14.51→60, τ=16→49, τ=18→36, τ=20→25,
+%   τ=22→16, τ=24→9,   τ=25→6.25, τ=27→2.25, τ=30→0
+% ================================================================
+\draw[->, colorA2, thick] (14.51,65) -- (14.51,60);
+\draw[colorA2, ultra thick]
+  plot[smooth, tension=0.25] coordinates {
+    (14.51,60)(16,49)(18,36)(20,25)
+    (22,16)(24,9)(25,6.25)(27,2.25)(30,0)
+  };
+\draw[colorA2, ultra thick]
+  (30,0) -- (40,10) -- (50,20) -- (60,30);
+
+% ================================================================
+% CURVA 3: costo_A3(τ)  —  A_3  (verde)
+%   [0,15]:  15−τ       [15,25]: 0       [25,∞): τ−25
+% ================================================================
+\draw[colorA3, ultra thick]
+  (0,15) -- (10,5) -- (15,0) -- (25,0)
+  -- (30,5) -- (40,15) -- (50,25) -- (60,35);
+
+% ================================================================
+% LEYENDA
+% ================================================================
+\node[draw=gray!45, fill=white, rounded corners=3pt,
+      inner sep=5pt, anchor=north east, align=left,
+      font=\small] at (59,63) {
+  \textcolor{colorA1}{\rule[0.6ex]{7mm}{2pt}}\;
+  \textcolor{colorA1}{$A_1$:} $\operatorname{penViajes}(\tau)$\\[3pt]
+  \textcolor{colorA2}{\rule[0.6ex]{7mm}{2pt}}\;
+  \textcolor{colorA2}{$A_2$:} $\operatorname{penDescanso}(\tau)$\\[3pt]
+  \textcolor{colorA3}{\rule[0.6ex]{7mm}{2pt}}\;
+  \textcolor{colorA3}{$A_3$:} $\operatorname{costo}_{A_3}(\tau)$
+};
+
+% ================================================================
+% ANOTACIONES DE ZONAS DE MÍNIMO
+% ================================================================
+% A_1: zona cero [5,10]
+\draw[blue!50, <->, thin] (5,10) -- (10,10);
+\node[above, font=\tiny, blue!65] at (7.5,10) {$c\!=\!0$};
+
+% A_3: zona cero [15,25]
+\draw[green!60!black, <->, thin] (15,10) -- (25,10);
+\node[above, font=\tiny, green!65!black] at (20,10) {$c\!=\!0$};
+
+% A_2: mínimo en τ=30
+\node[colorA2!80!black, font=\tiny, right] at (31,3)
+  {$\tau^*\!=\!30$};
+
+\end{tikzpicture}
+
+\caption{Funciones de costo por tipo de arco en función del tiempo muerto
+  $\tau_{ij}$.
+  Cada curva tiene un ``punto ideal'' de $\tau$:
+  $A_1$ prefiere $\tau \in [5,10]$ min (conexión directa sin espera excesiva),
+  $A_2$ prefiere $\tau = 30$ min (pausa para descanso ideal),
+  $A_3$ prefiere $\tau \in [15,25]$ min (relevo ideal).
+  Fuera de esos rangos el costo crece, lo que disuade al optimizador de usarlos.
+  Nota: el eje $c_{ijl}$ está truncado en 60; las flechas indican que la
+  curva continúa fuera del rango visible (\emph{penViajes} supera 60 para
+  $\tau>16$; \emph{penDescanso} supera 60 para $\tau<14{,}5$); las zonas
+  sombreadas marcan los tramos de costo cero de cada curva.}
+\label{fig:d2_costos}
+\end{figure}
+
+%============================================================
+\section{Formulación MILP}
+\label{sec:formulacion}
+
+Con los conjuntos, parámetros y costos ya definidos, esta sección presenta
+primero las variables de decisión y luego la formulación completa. La función
+objetivo comprende distintas componentes para el costo de flota, el costo
+operativo, la cobertura de viajes y las violaciones de ventanas de recursos.
+Las restricciones, por su parte, se agrupan en varias familias: algunas restricciones se
+emplean para modelar las capacidades de cada depósito y la cobertura de cada
+viaje; otras restricciones controlan los valores de las variables de estado~$T_i$ y~$P_i$ a
+lo largo de cada ruta y la compatibilidad entre tipo de arco y etapa; y, por
+último, las ventanas de tiempo suaves para la duración de cada etapa, la
+penalización por término anticipado y el control del número de rutas de una
+jornada.
+
+%------------------------------------------------------------
+\subsection{Variables de decisión}
+
+Las variables se dividen en tres grupos. Las variables de flujo~$x^k_{ijl}$ y de
+cobertura~$z_i$ se emplean para seleccionar los arcos de las rutas e indicar
+los viajes cubiertos; las variables de estado
+$T_i$~y~$P_i$ (con su codificación \emph{one-hot} $y_{im}$ y el indicador de
+ruta de una jornada~$r_i$) describen la posición de cada viaje dentro de la ruta;
+y las variables de holgura~$\varepsilon_{i\omega}^{h}$ absorben las violaciones
+de las ventanas suaves para calcular su penalización dentro de la función
+objetivo.
+
+\begin{itemize}
+  \item $x^k_{ijl} \in \{0,1\}$, $\forall (i,j,k,l) \in A$:\;
+        toma el valor de 1 si y solamente si se utiliza el arco $(i,j)$ del
+        depósito $k$ con tipo $l$ en una ruta.
+
+  \item $z_i \in \{0,1\}$, $\forall i \in N$:\;
+        toma el valor de 1 si y solamente si el viaje $i$ queda sin cubrir
+        por ninguna ruta.
+
+  \item $T_i \in \mathbb{Z}_{\ge 0}$, $\forall i \in N$:\;
+        tiempo de reloj acumulado en la ruta desde la salida del depósito hasta el fin del viaje $i$
+        (incluye preoperacional, conducción, tiempos muertos y pausas).
+
+  \item $P_i \in \{0,1,2,3\}$, $\forall i \in N$:\;
+        etapa de la ruta en la que se realiza el viaje $i$.
+
+  \item $\varepsilon_{i\omega}^{h} \in \mathbb{R}_{\ge 0}$,
+        $\forall i \in N,\, \omega \in \{0,\ldots,8\},\, h \in \{1,2,3\}$:\;
+        violación de la $\omega$-ésima restricción suave del viaje $i$, zona $h$.
+
+  \item $y_{im} \in \{0,1\}$, $\forall i \in N,\, m \in \{0,1,2,3\}$:\;
+        codificación \emph{one-hot} de $P_i$.
+
+  \item $r_i \in \{0,1\}$, $\forall i \in N$:\;
+        toma el valor de 1 si y solamente si el viaje $i$ es el último de la
+        ruta de servicio con una jornada (retorno desde la etapa~1 en la ruta)
+        (Ver explicación Secciones~\ref{sec:early} y~\ref{sec:jornadascortas}).
+\end{itemize}
+
+%------------------------------------------------------------
+\subsection{Función objetivo}
+
+% ---- D3: Componentes del objetivo ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth]
+
+% ================================================================
+%  ESTILOS
+% ================================================================
+\tikzset{
+  cbox/.style={
+    rectangle, rounded corners=5pt, draw=#1!65, thick,
+    fill=#1!7, minimum width=2.9cm, minimum height=3.0cm,
+    align=center, inner sep=6pt
+  },
+  drivenby/.style={
+    font=\tiny, align=center, text=#1!75!black
+  }
+}
+
+% ================================================================
+%  BRACE "min" SUPERIOR
+% ================================================================
+% Overbrace from x=-1.45 to x=12.25 (left edge B1 to right edge B4)
+\draw[decorate,
+      decoration={brace, amplitude=7pt, raise=4pt},
+      thick, black!55]
+  (-1.45, 1.65) -- (12.25, 1.65);
+\node[above=13pt, font=\large\bfseries, black!70] at (5.4, 1.65) {$\min$};
+
+% ================================================================
+%  CAJA 1 — Costo fijo de flota  (gris oscuro)
+% ================================================================
+\node[cbox=black] (B1) at (0, 0) {
+  \footnotesize\textbf{Costo fijo}\\[1pt]
+  \footnotesize\textbf{de flota}\\[5pt]
+  \small$\displaystyle\sum_{k \in K} f_k
+    \!\sum_{A_0}\!
+    x^k_{s_k j 0}$\\[5pt]
+  \tiny\textit{$f_k$ por vehículo despachado}
+};
+
+% ================================================================
+%  CAJA 2 — Costo operativo  (azul — colorA1)
+% ================================================================
+\node[cbox=colorA1] (B2) at (3.6, 0) {
+  \footnotesize\textbf{Costo}\\[1pt]
+  \footnotesize\textbf{operativo}\\[5pt]
+  \small$\displaystyle\sum_{(i,j,k,l)\in A}
+    c_{ijl}\, x^k_{ijl}$\\[5pt]
+  \tiny\textit{deadhead y timing de arcos}
+};
+
+% ================================================================
+%  CAJA 3 — Viajes sin cubrir  (rojo)
+% ================================================================
+\node[cbox=red] (B3) at (7.2, 0) {
+  \footnotesize\textbf{Viajes}\\[1pt]
+  \footnotesize\textbf{sin cubrir}\\[5pt]
+  \small$\alpha \displaystyle\sum_{i \in N} z_i$\\[5pt]
+  \tiny\textit{penaliza cada $z_i = 1$}
+};
+
+% ================================================================
+%  CAJA 4 — Violaciones de ventana  (violeta)
+% ================================================================
+\node[cbox=violet] (B4) at (10.8, 0) {
+  \footnotesize\textbf{Violaciones}\\[1pt]
+  \footnotesize\textbf{de ventana}\\[5pt]
+  \small$\displaystyle\sum_{i,\omega,h}
+    \beta^h_\omega\,\varepsilon^h_{i\omega}$\\[5pt]
+  \tiny\textit{penaliza $\varepsilon > 0$}
+};
+
+% ================================================================
+%  SIGNOS + ENTRE CAJAS
+% ================================================================
+\foreach \x in {1.8, 5.4, 9.0} {
+  \node[font=\Large\bfseries, text=black!45] at (\x, 0) {$+$};
+}
+
+% ================================================================
+%  ETIQUETAS INFERIORES: qué variable lo controla
+% ================================================================
+\node[drivenby=black, below=0.55cm of B1] {
+  Variable: $x^k_{s_k j 0} \in \{0,1\}$\\
+  Crece con el $\uparrow$ de flota
+};
+
+\node[drivenby=colorA1, below=0.55cm of B2] {
+  Variable: $x^k_{ijl} \in \{0,1\}$\\
+  Mínimo en $\tau$ ideal por tipo $l$
+};
+
+\node[drivenby=red, below=0.55cm of B3] {
+  Variable: $z_i \in \{0,1\}$\\
+  $z_i=0$ si el viaje está cubierto
+};
+
+\node[drivenby=violet, below=0.55cm of B4] {
+  Variable: $\varepsilon^h_{i\omega} \geq 0$\\
+  $0$ si $T_i$ respeta la ventana
+};
+
+\end{tikzpicture}
+
+\caption{Componentes de la función objetivo.
+  El modelo de optimización equilibra: (1) minimizar flota despachada,
+  (2) preferir arcos con tiempo muerto $\tau$ ideal,
+  (3) cubrir todos los viajes ($z_i=0$),
+  y (4) respetar las ventanas de tiempo suaves para la duración de cada etapa
+  de la ruta ($\varepsilon=0$).
+  Los parámetros $f_k$, $\alpha$ y $\beta^h_\omega$ controlan la
+  importancia relativa de cada término.}
+\label{fig:d3_objetivo}
+\end{figure}
+
+\begin{equation*}
+\begin{aligned}
+  \min \;\;
+  &\underbrace{%
+    \sum_{k \in K} f_k
+    \!\!\sum_{(s_k,j,k,0)\in A_0}\!\!
+    x^k_{s_k j\,0}
+  }_{\text{costo fijo de flota}}
+  \;+\;
+  \underbrace{%
+    \sum_{(i,j,k,l)\in A} c_{ijl}\, x^k_{ijl}
+  }_{\text{costo operativo}}\\[8pt]
+  &\;+\;
+  \underbrace{%
+    \alpha \sum_{i \in N} z_i
+  }_{\text{viajes sin cubrir}}
+  \;+\;
+  \underbrace{%
+    \sum_{i \in N} \sum_{\omega=0}^{8} \sum_{h=1}^{3}
+    \beta_{\omega}^{h}\,\varepsilon_{i\omega}^{h}
+  }_{\text{violaciones de ventana}}.
+\end{aligned}
+\end{equation*}
+
+%------------------------------------------------------------
+\subsection{Cobertura y conservación de flujo}
+
+\noindent\textbf{Notación.} Para expresar de forma compacta las restricciones
+de flujo se introduce la notación de incidencia: $\delta^+(u,k) := \{(u,v,k,l)
+\in A\}$ contiene a todos los arcos que salen del nodo $u \in N \cup
+\{s_k,t_k\}$ y corresponden a rutas del depósito $k \in K$; $\delta^-(u,k) :=
+\{(v,u,k,l) \in A\}$ es el conjunto de los arcos asociados al depósito $k$
+que entran a $u$.
+
+% ---- D4: Red de flujo ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >=Stealth, scale=0.78, every node/.style={transform shape},
+  depot/.style={
+    circle, draw=black!70, thick, fill=gray!12,
+    minimum size=1.1cm, font=\small\bfseries, align=center
+  },
+  trip/.style={
+    rectangle, draw=black!70, thick, fill=white,
+    minimum width=1.4cm, minimum height=0.8cm,
+    align=center, font=\small\bfseries
+  },
+  losttrip/.style={
+    rectangle, draw=red!55, thick, dashed, fill=red!5,
+    minimum width=1.4cm, minimum height=0.8cm,
+    align=center, font=\small\bfseries, text=red!70
+  },
+  ann/.style={
+    draw=gray!45, fill=white, rounded corners=3pt,
+    inner sep=4pt, font=\scriptsize, align=center
+  },
+  lbl/.style={font=\tiny, inner sep=1.5pt}
+]
+
+% ================================================================
+%  BANDAS DE FONDO POR DEPÓSITO (dibujadas primero, detrás de todo)
+% ================================================================
+\fill[blue!6, rounded corners=8pt] (-1.3,-2.3) rectangle (11.0,2.3);
+\node[font=\tiny\bfseries, blue!45!black] at (9.9,2.05) {$k=0$};
+\fill[orange!12, rounded corners=8pt] (-1.3,-4.3) rectangle (7.8,-2.9);
+\node[font=\tiny\bfseries, orange!70!black] at (-0.75,-3.0) {$k=1$};
+
+% ================================================================
+%  NODOS
+% ================================================================
+\node[depot] (s0) at (0.0,  0.0) {$s_0$};
+\node[trip]  (i1) at (3.2,  1.4) {$i_1$};
+\node[trip]  (i2) at (6.8,  1.4) {$i_2$};
+\node[trip]  (i3) at (3.2, -1.4) {$i_3$};
+\node[losttrip] (i4) at (6.8, -1.4) {$i_4$};
+\node[depot] (t0) at (10.0, 0.0) {$t_0$};
+
+\node[depot] (s1) at (0.0,  -3.6) {$s_1$};
+\node[trip]  (i5) at (3.4,  -3.6) {$i_5$};
+\node[depot] (t1) at (6.8,  -3.6) {$t_1$};
+
+% z-valores (cubiertos)
+\node[below=0.04cm of i1, font=\tiny, green!65!black] {$z_{i_1}\!=\!0$};
+\node[below=0.04cm of i2, font=\tiny, green!65!black] {$z_{i_2}\!=\!0$};
+\node[below=0.04cm of i3, font=\tiny, green!65!black] {$z_{i_3}\!=\!0$};
+% z-valor (no cubierto)
+\node[below=0.04cm of i4, font=\tiny, red!65] {$z_{i_4}\!=\!1$};
+\node[below=0.04cm of i5, font=\tiny, green!65!black] {$z_{i_5}\!=\!0$};
+
+% ================================================================
+%  RUTA 1: s_0 → i_1 → i_2 → t_0  (k=0)
+% ================================================================
+\draw[->, colorA0, very thick]
+  (s0) to[bend left=20]
+  node[above, lbl, colorA0] {$x\!=\!1$} (i1);
+
+\draw[->, colorA1, very thick]
+  (i1) --
+  node[above, lbl] {$x\!=\!1$} (i2);
+
+\draw[->, colorA4, very thick]
+  (i2) to[bend left=20]
+  node[above, lbl, colorA4] {$x\!=\!1$} (t0);
+
+% ================================================================
+%  RUTA 2: s_0 → i_3 → t_0  (k=0)
+% ================================================================
+\draw[->, colorA0, very thick]
+  (s0) to[bend right=20]
+  node[below, lbl, colorA0] {$x\!=\!1$} (i3);
+
+\draw[->, colorA4, very thick]
+  (i3) to[bend right=20]
+  node[below, lbl, colorA4] {$x\!=\!1$} (t0);
+
+% ================================================================
+%  RUTA 3: s_1 → i_5 → t_1  (k=1)
+% ================================================================
+\draw[->, colorA0, very thick]
+  (s1) -- node[above, lbl, colorA0] {$x\!=\!1$} (i5);
+
+\draw[->, colorA4, very thick]
+  (i5) -- node[above, lbl, colorA4] {$x\!=\!1$} (t1);
+
+% ================================================================
+%  VIAJE NO CUBIERTO i_4 — sin arcos de ruta
+% ================================================================
+\node[below=0.4cm of i4, font=\tiny, red!60, align=center]
+  {sin arcos de ruta\\penalización $\alpha\,z_{i_4}$ en el objetivo};
+
+% ================================================================
+%  ANOTACIÓN (1): Cobertura  — ilustrada en i_2 (cubierto)
+% ================================================================
+\node[ann, draw=colorA1!45, fill=colorA1!5, above=0.8cm of i2]
+  (ann_cob) {
+    \textbf{(1) Cobertura de }$i_2$:\\[1pt]
+    ${\displaystyle\sum_{\text{sal.}}} x = 1 = 1-z_{i_2}$
+    \;\;$\Rightarrow z_{i_2}\!=\!0$
+  };
+\draw[colorA1!50, thin, ->] (ann_cob.south) -- (i2.north);
+
+% ================================================================
+%  ANOTACIÓN (2): Conservación de flujo  — ilustrada en i_1
+% ================================================================
+\node[ann, draw=gray!45, below=0.75cm of i1]
+  (ann_flujo) {
+    \textbf{(2) Flujo en }$i_1\,(k\!=\!0)$:\\[1pt]
+    $\delta^+(i_1,0)=\delta^-(i_1,0)=1$
+  };
+\draw[gray!50, thin, ->] (ann_flujo.north) -- (i1.south);
+
+% ================================================================
+%  ANOTACIÓN (3): Capacidad  — en s_0
+% ================================================================
+\node[ann, draw=colorA3!50, fill=colorA3!5, text=colorA3!80!black,
+      left=0.6cm of s0]
+  (ann_cap) {
+    \textbf{(3) Capacidad }$s_0$:\\[1pt]
+    $C_0=3$, 2 rutas despachadas
+  };
+\draw[colorA3!50, thin, ->] (ann_cap.east) -- (s0.west);
+
+% ================================================================
+%  ANOTACIÓN de i_4 (cobertura incumplida)
+% ================================================================
+\node[ann, draw=red!45, fill=red!5, right=0.5cm of i4]
+  (ann_lost) {
+    \textbf{(1) No cubierto}:\\[1pt]
+    ${\displaystyle\sum_{\text{sal.}}} x = 0 = 1-z_{i_4}$
+    \;\;$\Rightarrow z_{i_4}\!=\!1$
+  };
+\draw[red!50, thin, ->] (ann_lost.west) -- (i4.east);
+
+% ================================================================
+%  ANOTACIÓN: la ruta de k=1 no mezcla arcos con k=0
+% ================================================================
+\node[ann, draw=orange!55, fill=orange!6, text=orange!70!black,
+      below=0.5cm of i5]
+  (ann_k1) {
+    Ruta de $k\!=\!1$: usa solo arcos\\
+    asociados al depósito $1$
+  };
+\draw[orange!55, thin, ->] (ann_k1.north) -- (i5.south);
+
+\end{tikzpicture}
+
+\caption{Red de flujo para 2 depósitos ($k=0$, $C_0=3$; $k=1$, $C_1=2$) y
+  5 viajes. Los fondos coloreados identifican el depósito —azul para las
+  rutas de $k=0$, naranja para la ruta de $k=1$—; los arcos conservan su
+  color según el tipo ($A_0$–$A_4$, Sección~\ref{sec:multigrafo}).
+  \textbf{(1) Cobertura}: cada viaje cubierto tiene exactamente un arco saliente
+  ($z_i=0$); el viaje $i_4$ no tiene arcos y paga penalización $\alpha z_{i_4}$.
+  \textbf{(2) Conservación}: en $i_1$, el flujo entrante iguala al saliente
+  por cada depósito; ninguna ruta mezcla arcos de depósitos distintos, de
+  modo que cada ruta empieza y termina en el mismo depósito.
+  \textbf{(3) Capacidad}: el depósito $k=0$ despacha 2 rutas $\leq C_0=3$.}
+\label{fig:d4_flujo}
+\end{figure}
+
+\paragraph{(1) Cobertura de viajes.}
+Cada viaje cubierto tiene exactamente un arco saliente; si está sin cubrir, ninguno.
+\begin{equation}
+  \sum_{k \in K}
+  \sum_{(i,j,k,l)\;\in\;\delta^+(i,k)}
+  x^k_{ijl}
+  \;=\; 1 - z_i
+  \qquad \forall i \in N.
+  \label{eq:cob}
+\end{equation}
+
+\paragraph{(2) Conservación de flujo por depósito.}
+Si un viaje tiene un arco saliente asociado al depósito $k$, entonces
+también tiene un arco entrante asociado a ese depósito.
+\begin{equation}
+  \sum_{(i,v,k,l)\;\in\;\delta^+(i,k)} x^k_{ivl}
+  \;=\;
+  \sum_{(u,i,k,l)\;\in\;\delta^-(i,k)} x^k_{uil}
+  \qquad \forall i \in N,\; k \in K.
+  \label{eq:flujo}
+\end{equation}
+
+\noindent Notar que esta restricción implica que cada ruta de servicio usará
+solamente arcos asociados a un único depósito, es decir, que cada ruta de
+servicio empezará y terminará en el mismo depósito.
+
+\paragraph{(3) Capacidad por depósito.}
+El número de arcos que salen de un depósito $k \in K$ debe ser menor o igual
+que su capacidad.
+\begin{equation}
+  \sum_{(s_k,j,k,0)\;\in\;\delta^+(s_k,k)}
+  x^k_{s_k j\,0}
+  \;\le\; C_k
+  \qquad \forall k \in K.
+  \label{eq:cap}
+\end{equation}
+
+%------------------------------------------------------------
+\subsection{Propagación de $T$ y $P$}
+\label{sec:propTP}
+
+El valor de $T_i$ registra el tiempo de reloj transcurrido, desde el inicio
+de la ruta, hasta el fin del viaje $i$; el valor de $P_i$ registra la
+etapa —de las cuatro definidas en la Figura~\ref{fig:d6_estados}— en la que
+$i$ es cubierto. Ambos valores quedan determinados de forma exacta por la
+secuencia de arcos que la ruta recorre hasta $i$: cada tipo de arco
+$A_0,\ldots,A_3$ define un incremento propio sobre $T$ y sobre $P$, de modo
+que propagar estas dos variables a lo largo de la ruta —arco a arco—
+reconstruye tanto el horario real de cada viaje como la etapa a la que
+pertenece. La Figura~\ref{fig:d5_propagacion} ilustra esta propagación sobre
+una ruta de tres viajes.
+
+% ---- D5: Propagación T y P ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >=Stealth, scale=0.80,
+  depot/.style={
+    rectangle, rounded corners=4pt, draw=black!70, thick, fill=gray!12,
+    minimum width=1.1cm, minimum height=0.85cm, align=center, font=\small
+  },
+  trip/.style={
+    rectangle, draw=black!70, thick, fill=white,
+    minimum width=1.7cm, minimum height=0.85cm, align=center,
+    font=\small\bfseries
+  },
+  vrow/.style={font=\scriptsize, align=center},
+  dbox/.style={
+    rectangle, rounded corners=2pt, draw=gray!50, fill=gray!6,
+    font=\scriptsize, align=center, inner sep=3pt
+  }
+]
+
+% ===================== NODOS DE RUTA =====================
+\node[depot]                       (sk) {$s_k$};
+\node[trip,  right=1.6cm of sk]   (i1) {$i_1$};
+\node[trip,  right=2.8cm of i1]   (i2) {$i_2$};
+\node[trip,  right=2.8cm of i2]   (i3) {$i_3$};
+\node[depot, right=1.6cm of i3]   (tk) {$t_k$};
+
+% ===================== ARCOS =====================
+% A_0 : sk -> i1
+\draw[->, colorA0, very thick] (sk.east) -- (i1.west);
+
+% A_1 : i1 -> i2  (conexión directa, tau=10)
+\draw[->, colorA1, very thick] (i1.east) -- (i2.west);
+
+% A_2 : i2 -> i3  (pausa para descanso, tau=30)
+\draw[->, colorA2, very thick] (i2.east) -- (i3.west);
+
+% A_4 : i3 -> tk
+\draw[->, colorA4, very thick] (i3.east) -- (tk.west);
+
+% ===================== LABELS SOBRE ARCOS =====================
+% Posiciones medias de cada arco
+\coordinate (midA0) at ($(sk.east)!0.5!(i1.west)$);
+\coordinate (midA1) at ($(i1.east)!0.5!(i2.west)$);
+\coordinate (midA2) at ($(i2.east)!0.5!(i3.west)$);
+\coordinate (midA4) at ($(i3.east)!0.5!(tk.west)$);
+
+\node[above=0.55cm of midA0, colorA0, font=\footnotesize\bfseries] {$A_0$};
+
+\node[above=0.9cm  of midA1, colorA1, font=\footnotesize, align=center]
+  {\textbf{$A_1$} — directa\\$\tau_{12}=10$ min};
+
+\node[above=0.9cm  of midA2, colorA2, font=\footnotesize, align=center]
+  {\textbf{$A_2$} — pausa para descanso\\$\tau_{23}=30$ min};
+
+\node[above=0.55cm of midA4, colorA4, font=\footnotesize\bfseries] {$A_4$};
+
+% ===================== FÓRMULAS DE PROPAGACIÓN =====================
+% Bajo cada arco: fórmula de actualización de T y P
+\node[below=0.5cm of midA0, vrow, colorA0] {
+  $T_{i_1} = d_{i_1} + \hat{P}_1^{(a)}$\\[1pt]
+  $P_{i_1} = 0$
+};
+
+\node[below=0.5cm of midA1, vrow, colorA1] {
+  $T_{i_2} = T_{i_1} + (b_{i_2} - b_{i_1})$\\[1pt]
+  $P_{i_2} = P_{i_1} \;(+0)$
+};
+
+\node[below=0.5cm of midA2, vrow, colorA2] {
+  $T_{i_3} = T_{i_2} + (b_{i_3} - b_{i_2})$\\[1pt]
+  $P_{i_3} = P_{i_2} + 1$
+};
+
+% ===================== VALORES CONCRETOS BAJO CADA VIAJE =====================
+\node[dbox, below=2.2cm of i1, text width=3.5cm] (V1) {
+  $T_{i_1} = 60+15 = \mathbf{75}$\,min\\[2pt]
+  $P_{i_1} = 0$\\[2pt]
+  \textcolor{gray}{$[06\!:\!00,07\!:\!00]$, $d_1\!=\!60$}
+};
+\node[dbox, below=2.2cm of i2, text width=3.5cm] (V2) {
+  $T_{i_2} = 75+90 = \mathbf{165}$\,min\\[2pt]
+  $P_{i_2} = 0$\\[2pt]
+  \textcolor{gray}{$[07\!:\!10,08\!:\!30]$, $d_2\!=\!80$}
+};
+\node[dbox, below=2.2cm of i3, text width=3.5cm] (V3) {
+  $T_{i_3} = 165+120 = \mathbf{285}$\,min\\[2pt]
+  $P_{i_3} = 1$\\[2pt]
+  \textcolor{gray}{$[09\!:\!00,10\!:\!30]$, $d_3\!=\!90$}
+};
+
+% Conectores punteados nodo → caja de valores
+\draw[dashed, gray!55, thin] (i1.south) -- (V1.north);
+\draw[dashed, gray!55, thin] (i2.south) -- (V2.north);
+\draw[dashed, gray!55, thin] (i3.south) -- (V3.north);
+
+\end{tikzpicture}
+\caption{Propagación de $T$ y $P$ en una ruta de tres viajes,
+         con arcos pertenecientes a $A_0$, $A_1$, $A_2$ y $A_4$, en ese orden.
+         Las cajas grises muestran los valores de estas variables para cada
+         uno de los nodos de la ruta. Para $i_1$, el valor de $T_{i_1}$ se
+         fija igual al tiempo transcurrido desde el inicio de la ruta hasta
+         la finalización del primer viaje, incluyendo el tiempo
+         preoperacional, mientras que $P_{i_1}$ se inicializa igual a cero.
+         Para cada uno de los otros dos nodos, $T_i$ se incrementa en el
+         tiempo transcurrido entre la finalización del viaje correspondiente
+         y del viaje que le antecedió en la ruta. El valor de $P_i$ se
+         incrementa en una unidad al emplear un arco de $A_2$ o $A_3$ y en
+         caso contrario permanece constante.}
+\label{fig:d5_propagacion}
+\end{figure}
+
+\paragraph{Propagación de $T$ y $P$.}
+Como $T_i$ y $P_i$ deben tomar el valor exacto que propaga cada arco —no
+solo satisfacer una cota—, cada tipo de arco requiere dos familias de
+restricciones Big-$M$ (una de $\ge$ y otra de $\le$) que, en conjunto, fijan
+ese valor cuando el arco está activo y se relajan cuando no. Las cuatro
+restricciones de propagación de $T$ que siguen emplean la cota global
+$\Pi_T$; las de $P$ emplean $\Pi_P$.
+
+\paragraph{(4) Inicio de ruta ($A_0$).}
+Si $(s_k, j, k, 0)$ está activo: $T_j = d_j + \hat{P}_1^{(a)}$ y $P_j = 0$.
+\begin{equation}
+  \left.
+  \begin{aligned}
+    T_j &\ge d_j + \hat{P}_1^{(a)} - \Pi_T(1 - x^k_{s_k j\,0}),\\
+    T_j &\le d_j + \hat{P}_1^{(a)} + \Pi_T(1 - x^k_{s_k j\,0}),\\
+    P_j &\ge -\Pi_P(1 - x^k_{s_k j\,0}),\\
+    P_j &\le +\Pi_P(1 - x^k_{s_k j\,0})
+  \end{aligned}
+  \;\right\}
+  \qquad \forall (s_k,j,k,0) \in A_0.
+  \label{eq:prop0}
+\end{equation}
+
+\paragraph{(5) Conexión directa ($A_1$).}
+$T_j = T_i + (b_j - b_i)$ y $P_j = P_i$ (sin avance de etapa).
+\begin{equation}
+  \left.
+  \begin{aligned}
+    T_j &\ge T_i + (b_j - b_i) - \Pi_T(1 - x^k_{ij1}),\\
+    T_j &\le T_i + (b_j - b_i) + \Pi_T(1 - x^k_{ij1}),\\
+    P_j &\ge P_i - \Pi_P(1 - x^k_{ij1}),\\
+    P_j &\le P_i + \Pi_P(1 - x^k_{ij1})
+  \end{aligned}
+  \;\right\}
+  \qquad \forall (i,j,k,1) \in A_1.
+  \label{eq:prop1}
+\end{equation}
+
+\paragraph{(6) Pausa dentro del turno ($A_2$).}
+$T_j = T_i + (b_j - b_i)$ y $P_j = P_i + 1$ (avance de etapa).
+\begin{equation}
+  \left.
+  \begin{aligned}
+    T_j &\ge T_i + (b_j - b_i) - \Pi_T(1 - x^k_{ij2}),\\
+    T_j &\le T_i + (b_j - b_i) + \Pi_T(1 - x^k_{ij2}),\\
+    P_j &\ge P_i + 1 - \Pi_P(1 - x^k_{ij2}),\\
+    P_j &\le P_i + 1 + \Pi_P(1 - x^k_{ij2})
+  \end{aligned}
+  \;\right\}
+  \qquad \forall (i,j,k,2) \in A_2.
+  \label{eq:prop2}
+\end{equation}
+
+\paragraph{(7) Pausa de relevo ($A_3$).}
+$T_j = T_i + (b_j - b_i)$ y $P_j = P_i + 1$ (avance de etapa).
+\begin{equation}
+  \left.
+  \begin{aligned}
+    T_j &\ge T_i + (b_j - b_i) - \Pi_T(1 - x^k_{ij3}),\\
+    T_j &\le T_i + (b_j - b_i) + \Pi_T(1 - x^k_{ij3}),\\
+    P_j &\ge P_i + 1 - \Pi_P(1 - x^k_{ij3}),\\
+    P_j &\le P_i + 1 + \Pi_P(1 - x^k_{ij3})
+  \end{aligned}
+  \;\right\}
+  \qquad \forall (i,j,k,3) \in A_3.
+  \label{eq:prop3}
+\end{equation}
+
+%------------------------------------------------------------
+\subsection{Codificación \emph{one-hot} y compatibilidad arco-etapa}
+
+\paragraph{(8) Codificación \emph{one-hot}.}
+Estas restricciones expresan los valores de las variables enteras de etapa
+$P_i$ como variables indicatrices $y_{ip}$, con $p \in \{0,1,2,3\}$. Las
+últimas son más adecuadas para controlar la activación de otras
+restricciones. Se activa una variable $y_{ip}$ para cada viaje $i \in N$ que
+sea cubierto por una ruta.
+\begin{equation}
+  \left.
+  \begin{aligned}
+    y_{i0} + y_{i1} + y_{i2} + y_{i3} &= 1 - z_i,\\
+    P_i &= y_{i1} + 2\,y_{i2} + 3\,y_{i3}
+  \end{aligned}
+  \;\right\}
+  \qquad \forall i \in N.
+  \label{eq:onehot}
+\end{equation}
+
+\paragraph{(9) Compatibilidad entre tipo de arco y etapa de origen.}
+Estas restricciones fijan el orden de pausas al interior de las rutas:
+\emph{pausa para descanso} $\to$ \emph{relevo} $\to$ \emph{pausa para
+descanso} (véase la máquina de estados de la Figura~\ref{fig:d6_estados}, al
+inicio del capítulo). Esto se consigue al activar/desactivar los arcos
+salientes de $A_2$, $A_3$ y $A_4$ en cada viaje, en función de la etapa a la
+que este pertenece.
+\begin{align}
+  x^k_{ij3} &\le y_{i1}
+    \qquad \forall (i,j,k,3) \in A_3, \label{eq:compat3}\\[2pt]
+  x^k_{ij2} &\le y_{i0} + y_{i2}
+    \qquad \forall (i,j,k,2) \in A_2, \label{eq:compat2}\\[2pt]
+  x^k_{ij4} &\le y_{i1} + y_{i3}
+    \qquad \forall (i,j,k,4) \in A_4. \label{eq:compat4}
+\end{align}
+
+\paragraph{(9.1) Partición por zonas de violación suave.}
+Para cada viaje $i \in N$ y cada recurso $\omega$ la violación de la
+respectiva ventana suave se descompone en tres sumandos
+$\varepsilon_{i\omega}^{1}+\varepsilon_{i\omega}^{2}+\varepsilon_{i\omega}^{3}$
+correspondientes a tres \emph{zonas} de gravedad creciente. La zona~1 absorbe
+la violación hasta una cota $m_{\omega}^{1}$; la zona~2, el exceso adicional
+hasta una cota $m_{\omega}^{2}$; y la zona~3, el remanente hasta una cota adicional
+$m_{\omega}^{3}$. Como en el objetivo cada zona lleva su propio coeficiente
+$\beta_{\omega}^{h}$ con $\beta_{\omega}^{1}\le\beta_{\omega}^{2}\le\beta_{\omega}^{3}$,
+esta partición equivale a una penalización \emph{convexa a trozos}: los
+primeros minutos de incumplimiento se penalizan de forma suave, pero el costo
+marginal crece a medida que la violación se aleja del límite de la ventana.
+Las tres zonas están acotadas —incluida la zona~3—, de modo que la violación
+máxima absorbible por viaje y ventana es
+$m_{\omega}^{1}+m_{\omega}^{2}+m_{\omega}^{3}$; más allá de ese total la
+restricción se vuelve dura. En la práctica $m_{\omega}^{3}$ se fija en
+valores suficientemente grandes para que ese límite rara vez sea activo.
+\begin{align}
+  \varepsilon_{i\omega}^{1} &\le m_{\omega}^{1}
+  &&\forall i \in N,\; \omega \in \{0,\ldots,8\},\\[2pt]
+  \varepsilon_{i\omega}^{2} &\le m_{\omega}^{2}
+  &&\forall i \in N,\; \omega \in \{0,\ldots,8\},\\[2pt]
+  \varepsilon_{i\omega}^{3} &\le m_{\omega}^{3}
+  &&\forall i \in N,\; \omega \in \{0,\ldots,8\}.
+\end{align}
+
+%------------------------------------------------------------
+\subsection{Ventanas suaves para controlar la duración de cada etapa}
+
+El momento de inicio y final de las pausas dentro de una ruta $r$ se
+controlan al fijar, para cada viaje $i$ cubierto por $r$, una ventana suave
+para el valor de $T_i$, dependiente de la etapa en la que $i$ es cubierto.
+
+% ---- D7: Ventanas temporales ----
+\begin{figure}[H]
+\centering
+% x=0.0125cm: 1 unidad = 1 min; 960 min → 12 cm
+% (NO usar xscale con coordenadas grandes — desborda el límite de TeX)
+\begin{tikzpicture}[x=0.0125cm, y=1cm, >=Stealth]
+
+% ================================================================
+% LÍNEA DE TIEMPO (eje x)
+% ================================================================
+\draw[->, black!60, thick] (0,0) -- (990,0)
+  node[right, font=\footnotesize] {$T_i$ [min]};
+
+% Marcas cada 120 min con etiqueta HH:MM
+\foreach \x/\hhmm in {
+  0/{0:00}, 120/{2:00}, 240/{4:00}, 360/{6:00},
+  480/{8:00}, 600/{10:00}, 720/{12:00}, 840/{14:00}, 960/{16:00}
+}{
+  \draw[black!35] (\x,-0.12) -- (\x,0.12);
+  \node[below, font=\tiny, black!55] at (\x,-0.18) {\hhmm};
+}
+
+% ================================================================
+% LÍNEAS GUÍA D1, D2, D3, D4
+% ================================================================
+\foreach \x/\lbl in {240/{$D_1\!=\!240$}, 480/{$D_2\!=\!480$},
+                     720/{$D_3\!=\!720$}, 960/{$D_4\!=\!960$}}{
+  \draw[gray!50, dashed, thin] (\x,-0.5) -- (\x,10.0);
+  \node[above, font=\tiny\bfseries, gray!65] at (\x,10.0) {\lbl};
+}
+
+% ================================================================
+%  MACRO AUXILIAR: banda coloreada + límites + flecha epsilon
+%  Uso: \banda{xlo}{xhi}{yc}{color}{w_lo_label}{w_hi_label}{w_hi_val}
+%  yc = centro y; banda de height 0.8 (yc±0.4)
+% ================================================================
+
+% --- P = 0  (azul) ---
+% Banda T_i ∈ [75, 425]
+% Cota inferior implícita: T_i ≥ d_i + P̂1^(a) = 60+15 = 75  (eq:prop0)
+% w=0: T_i ≤ D1^+ = 425
+\fill[blue!18] (75,8.1) rectangle (425,8.9);
+\draw[blue!45, thick] (75,8.1) rectangle (425,8.9);
+\node[left, font=\small\bfseries, blue!75] at (-5,8.5) {$P=0$};
+% Cota inferior (implícita por eq:prop0)
+\draw[blue!40, thin, dashed] (75,7.7) -- (75,9.3);
+\node[below, font=\tiny, blue!55] at (75,7.60) {\tiny $75^{\star}$};
+% Cota superior w=0
+\draw[blue!70, very thick] (425,7.7) -- (425,9.3);
+\node[above, font=\tiny, blue!80, align=center] at (360,9.25)
+  {$w_0$: $T_i \leq D_1^{+}$};
+% Flecha ε más allá del límite
+\draw[->, red!65, thick] (425,8.5) -- (640,8.5)
+  node[above, font=\tiny, red!75, pos=0.55] {$\varepsilon_{i,0}^h > 0$};
+
+% --- P = 1  (verde) ---
+% Cota inferior w=1: T_i−d_i ≥ D1^- = 55  → T_i ≥ 55+d_i ≈ 115 (d=60)
+% Cota superior w=2: T_i ≤ D2−P̂3^(a) = 470
+\fill[green!18] (115,6.1) rectangle (470,6.9);
+\draw[green!45, thick] (115,6.1) rectangle (470,6.9);
+\node[left, font=\small\bfseries, green!65!black] at (-5,6.5) {$P=1$};
+% Cota inferior w=1 (línea discontinua: límite en T_i−d_i, no en T_i)
+\draw[green!55, thick, dashed] (55,5.7) -- (55,7.3);
+\node[below, font=\tiny, green!65!black, align=center] at (55,5.65)
+  {$w_1$: $T_i\!-\!d_i \geq D_1^{-}$};
+% Flecha ε de déficit (hacia abajo, cota inferior no alcanzada)
+\draw[->, red!65, thick] (55,5.65) -- (55,5.05)
+  node[below, font=\tiny, red!75] {$\varepsilon_{i,1}^h$};
+% Borde sólido del comienzo de la banda (T_i ≥ 115 con d_i=60)
+\draw[green!40, thin, dashed] (115,5.85) -- (115,7.15);
+\node[above, font=\tiny, green!45!black] at (115,7.20) {\tiny $115^{\star}$};
+% Cota superior w=2
+\draw[green!70, very thick] (470,5.7) -- (470,7.3);
+\node[above, font=\tiny, green!70!black, align=center] at (390,7.25)
+  {$w_2$: $T_i \leq D_2\!-\!\hat{P}_3^{(a)}$};
+% Flecha ε
+\draw[->, red!65, thick] (470,6.5) -- (620,6.5)
+  node[above, font=\tiny, red!75, pos=0.55] {$\varepsilon_{i,2}^h > 0$};
+
+% --- P = 2  (naranja) ---
+% Cota inferior w=3: T_i−d_i ≥ D2+P̂1^(b)−P̂3^(a) = 485 → T_i ≥ 545
+% Cota superior w=4: T_i ≤ D3^+ = 905
+\fill[orange!20] (545,4.1) rectangle (905,4.9);
+\draw[orange!50, thick] (545,4.1) rectangle (905,4.9);
+\node[left, font=\small\bfseries, orange!80!black] at (-5,4.5) {$P=2$};
+% Cota inferior w=3
+\draw[orange!55, thick, dashed] (485,3.7) -- (485,5.3);
+\node[anchor=north east, font=\tiny, orange!80!black, align=right] at (485,3.65)
+  {$w_3$: $T_i\!-\!d_i \geq D_2+\hat{P}_1^{(b)}-\hat{P}_3^{(a)}$};
+% Flecha ε de déficit (hacia abajo, cota inferior no alcanzada)
+\draw[->, red!65, thick] (485,3.65) -- (485,3.05)
+  node[below, font=\tiny, red!75] {$\varepsilon_{i,3}^h$};
+\draw[orange!40, thin, dashed] (545,3.85) -- (545,5.15);
+\node[above, font=\tiny, orange!45!black] at (545,5.20) {\tiny $545^{\star}$};
+% Cota superior w=4
+\draw[orange!70, very thick] (905,3.7) -- (905,5.3);
+\node[above, font=\tiny, orange!80!black, align=center] at (820,5.25)
+  {$w_4$: $T_i \leq D_3^{+}$};
+% Flecha ε
+\draw[->, red!65, thick] (905,4.5) -- (958,4.5);
+\node[above, font=\tiny, red!75] at (932,4.5) {$\varepsilon_{i,4}^h$};
+
+% --- P = 3  (violeta) ---
+% Cota inferior w=5: T_i−d_i ≥ D3^- = 535 → T_i ≥ 595
+% Cota superior w=6: T_i ≤ D4−P̂3^(b) = 945
+\fill[violet!18] (595,2.1) rectangle (945,2.9);
+\draw[violet!45, thick] (595,2.1) rectangle (945,2.9);
+\node[left, font=\small\bfseries, violet!80] at (-5,2.5) {$P=3$};
+% Cota inferior w=5
+\draw[violet!55, thick, dashed] (535,1.7) -- (535,3.3);
+\node[below, font=\tiny, violet!75, align=center] at (535,1.65)
+  {$w_5$: $T_i\!-\!d_i \geq D_3^{-}$};
+% Flecha ε de déficit (hacia abajo, cota inferior no alcanzada)
+\draw[->, red!65, thick] (535,1.65) -- (535,1.05)
+  node[below, font=\tiny, red!75] {$\varepsilon_{i,5}^h$};
+\draw[violet!40, thin, dashed] (595,1.85) -- (595,3.15);
+\node[above, font=\tiny, violet!60] at (595,3.20) {\tiny $595^{\star}$};
+% Cota superior w=6
+\draw[violet!70, very thick] (945,1.7) -- (945,3.3);
+\node[above, font=\tiny, violet!80, align=center] at (870,3.25)
+  {$w_6$: $T_i \leq D_4\!-\!\hat{P}_3^{(b)}$};
+% Flecha ε
+\draw[->, red!65, thick] (945,2.5) -- (958,2.5);
+\node[above, font=\tiny, red!75] at (952,2.5) {$\varepsilon_{i,6}^h$};
+
+\end{tikzpicture}
+
+\smallskip
+{\footnotesize
+$^{\star}$~Límite inferior de $T_i$ calculado para $d_i = 60$ min:
+$T_i \geq \text{lo} + d_i$.
+Para $P=0$: cota inferior implícita $d_i + \hat{P}_1^{(a)} = 75$~min
+(restricción~\eqref{eq:prop0}).
+Líneas \textbf{discontinuas}: cota sobre el \emph{inicio} del viaje ($T_i - d_i$);
+líneas \textbf{sólidas}: cota sobre el \emph{fin} ($T_i$).
+Parámetros base: $D_1\!=\!240$, $D_2\!=\!480$, $D_3\!=\!720$, $D_4\!=\!960$,
+$\hat{P}_2\!=\!30$, $\hat{P}_3^{(a)}\!=\!10$, $\hat{P}_3^{(b)}\!=\!15$,
+$\hat{P}_1^{(b)}\!=\!15$; $D_1^{-}\!=\!55$, $D_1^{+}\!=\!425$,
+$D_3^{-}\!=\!535$, $D_3^{+}\!=\!905$ min.
+}
+
+\caption{Ventanas de tiempo para controlar la duración de cada etapa
+  (restricción~\eqref{eq:ventanas}).
+  Cada banda coloreada muestra el rango válido de $T_i$ para un viaje
+  $i \in N$, dependiendo de la etapa en la que se encuentre dentro de la ruta.
+  Límites \textbf{sólidos}: cota superior sobre $T_i$ (fin del viaje);
+  \textbf{discontinuos}: cota inferior sobre $T_i - d_i$ (inicio del viaje).
+  La flecha \textcolor{red!70}{$\to \varepsilon$} indica la penalización activa
+  cuando $T_i$ supera el límite.}
+\label{fig:d7_ventanas}
+\end{figure}
+
+\noindent
+Recordar que $T_i$ mide el tiempo transcurrido desde el inicio de la ruta hasta el
+\emph{fin} del viaje $i$; consecuentemente, el tiempo transcurrido hasta el
+inicio del viaje es $T_i - d_i$. Las restricciones son blandas: la violación
+$\varepsilon_{i\omega}^{1}+\varepsilon_{i\omega}^{2}+\varepsilon_{i\omega}^{3}$
+absorbe la desviación sobre los límites de la ventana cuando $T_i$ supera el
+límite superior o no alcanza el límite inferior, y cada zona se penaliza en
+el objetivo como se indicó en la sección anterior.
+
+\begin{equation}
+  \left.
+  \begin{aligned}
+    \text{Etapa 0:} \quad
+      T_i &\le D_1^{+}
+             + \Pi_T(1 - y_{i0}) + \sum_{h=1}^{3}\varepsilon_{i0}^{h},\\[6pt]
+    \text{Etapa 1:} \quad
+      T_i - d_i &\ge D_1^{-}
+                   - \Pi_T(1 - y_{i1}) - \sum_{h=1}^{3}\varepsilon_{i1}^{h},\\
+      T_i &\le \Bigl(D_2 - \hat{P}_3^{(a)}\Bigr)
+             + \Pi_T(1 - y_{i1}) + \sum_{h=1}^{3}\varepsilon_{i2}^{h},\\[6pt]
+    \text{Etapa 2:} \quad
+      T_i - d_i &\ge \Bigl(D_2 + \hat{P}_1^{(b)} - \hat{P}_3^{(a)}\Bigr)
+                   - \Pi_T(1 - y_{i2}) - \sum_{h=1}^{3}\varepsilon_{i3}^{h},\\
+      T_i &\le D_3^{+}
+             + \Pi_T(1 - y_{i2}) + \sum_{h=1}^{3}\varepsilon_{i4}^{h},\\[6pt]
+    \text{Etapa 3:} \quad
+      T_i - d_i &\ge D_3^{-}
+                   - \Pi_T(1 - y_{i3}) - \sum_{h=1}^{3}\varepsilon_{i5}^{h},\\
+      T_i &\le \Bigl(D_4 - \hat{P}_3^{(b)}\Bigr)
+             + \Pi_T(1 - y_{i3}) + \sum_{h=1}^{3}\varepsilon_{i6}^{h}
+  \end{aligned}
+  \;\right\}
+  \qquad \forall i \in N.
+  \label{eq:ventanas}
+\end{equation}
+
+%------------------------------------------------------------
+\subsection{Penalización por término anticipado de la ruta}
+\label{sec:early}
+
+% ---- D8: Término anticipado ----
+\begin{figure}[H]
+\centering
+
+% Fórmula de referencia (fuera del tikzpicture)
+{\small
+Restricción~\eqref{eq:early_short}:\quad
+$D_{\mathrm{1jor}} - T_i \;\leq\;
+  \underbrace{\Pi_T(1-y_{i,1})}_{(a)} +
+  \underbrace{\Pi_T\!\left(1-\textstyle\sum_{(i,t_k,k,4)\in A_4}\!x^k_{it_k4}\right)}_{(b)} +
+  \displaystyle\sum_{h}\varepsilon_{i,7}^{h}$
+}
+
+\smallskip
+\begin{tikzpicture}[>=Stealth, x=1cm, y=1cm]
+
+% ================================================================
+%  PANEL IZQUIERDO — CASO A: último viaje, restricción ACTIVA
+% ================================================================
+
+% Fondo del panel
+\fill[red!4, rounded corners=4pt]
+  (-0.3, 0.1) rectangle (5.8, 4.6);
+\draw[red!35, thick, rounded corners=4pt]
+  (-0.3, 0.1) rectangle (5.8, 4.6);
+
+% Título
+\node[font=\small\bfseries, red!70] at (2.75, 4.25)
+  {Caso A — ACTIVA};
+\node[font=\scriptsize, black!70] at (2.75, 3.85)
+  {$y_{i,1}\!=\!1$,\quad $\sum_{(i,t_k,k,4)\in A_4}\!x^k_{it_k4}\!=\!1$ (último viaje)};
+
+% Eje de tiempo
+\draw[->, black!60] (0, 2.4) -- (5.5, 2.4)
+  node[right, font=\tiny] {$T$};
+
+% Barra de viaje (duración del shift hasta T_i)
+\fill[blue!20] (0.3, 2.5) rectangle (2.2, 2.8);
+\draw[blue!50] (0.3, 2.5) rectangle (2.2, 2.8);
+\node[font=\tiny, blue!70] at (1.25, 2.65) {ruta};
+
+% Marker T_i
+\draw[blue!70, very thick] (2.2, 2.1) -- (2.2, 3.0);
+\node[below, font=\tiny, blue!80] at (2.2, 2.05) {$T_i$};
+
+% Marker D_{1jor}
+\draw[red!65, thick, dashed] (4.1, 2.1) -- (4.1, 3.0);
+\node[below, font=\tiny, red!70] at (4.1, 2.05) {$D_{\mathrm{1jor}}$};
+
+% Zona de penalización (roja)
+\fill[red!18] (2.2, 2.5) rectangle (4.1, 2.8);
+\draw[red!50, dashed] (2.2, 2.5) rectangle (4.1, 2.8);
+\draw[red!60, <->, thick] (2.2, 3.1) -- (4.1, 3.1);
+\node[above, font=\scriptsize, red!75, align=center] at (3.15, 3.1)
+  {$\varepsilon_{i,7}^h \geq D_{\mathrm{1jor}}-T_i>0$};
+
+% Arco A_4 (retorno al depósito)
+\draw[->, colorA4, very thick] (2.4, 1.5) -- (4.5, 1.5)
+  node[right, font=\tiny, colorA4] {$A_4$};
+
+% Evaluación de (a) y (b)
+\node[font=\scriptsize, align=center] at (2.75, 0.7)
+  {(a) $\Pi_T(1-1)=0$\quad(b) $\Pi_T(1-1)=0$};
+\node[draw=red!45, fill=red!6, rounded corners=2pt,
+      font=\scriptsize\bfseries, inner sep=3pt, text=red!70] at (2.75, 0.3)
+  {RHS $= 0+0+\varepsilon$ $\Rightarrow$ penalización activa};
+
+% ================================================================
+%  SEPARADOR
+% ================================================================
+\draw[gray!40, dashed, thick] (6.15, 0.1) -- (6.15, 4.6);
+
+% ================================================================
+%  PANEL DERECHO — CASO B: viaje intermedio, restricción INACTIVA
+% ================================================================
+
+\fill[green!4, rounded corners=4pt]
+  (6.5, 0.1) rectangle (12.6, 4.6);
+\draw[green!35, thick, rounded corners=4pt]
+  (6.5, 0.1) rectangle (12.6, 4.6);
+
+% Título
+\node[font=\small\bfseries, green!60!black] at (9.55, 4.25)
+  {Caso B — INACTIVA};
+\node[font=\scriptsize, black!70] at (9.55, 3.85)
+  {$y_{i,1}\!=\!1$,\quad $\sum_{(i,t_k,k,4)\in A_4}\!x^k_{it_k4}\!=\!0$ (viaje intermedio)};
+
+% Eje de tiempo
+\draw[->, black!60] (6.8, 2.4) -- (12.3, 2.4)
+  node[right, font=\tiny] {$T$};
+
+% Barra de viaje
+\fill[blue!20] (7.1, 2.5) rectangle (9.0, 2.8);
+\draw[blue!50] (7.1, 2.5) rectangle (9.0, 2.8);
+\node[font=\tiny, blue!70] at (8.05, 2.65) {ruta};
+
+% Marker T_i
+\draw[blue!70, very thick] (9.0, 2.1) -- (9.0, 3.0);
+\node[below, font=\tiny, blue!80] at (9.0, 2.05) {$T_i$};
+
+% Marker D_{1jor} (atenuado)
+\draw[gray!45, thick, dashed] (10.9, 2.1) -- (10.9, 3.0);
+\node[below, font=\tiny, gray!55] at (10.9, 2.05) {$D_{\mathrm{1jor}}$};
+
+% Zona sin penalización (gris)
+\fill[gray!10] (9.0, 2.5) rectangle (10.9, 2.8);
+\draw[gray!40, dashed] (9.0, 2.5) rectangle (10.9, 2.8);
+\draw[gray!50, <->, thick] (9.0, 3.1) -- (10.9, 3.1);
+\node[above, font=\scriptsize, gray!65, align=center] at (9.95, 3.1)
+  {$\Pi_T\!\gg\!0$ absorbe el déficit};
+
+% Arco A_1 (continúa a siguiente viaje)
+\draw[->, colorA1, very thick] (9.0, 1.5) -- (11.0, 1.5)
+  node[right, font=\tiny, colorA1] {$A_1$};
+
+% Evaluación de (a) y (b)
+\node[font=\scriptsize, align=center] at (9.55, 0.7)
+  {(a) $\Pi_T(1-1)=0$\quad(b) $\Pi_T(1-0)=\Pi_T$};
+\node[draw=green!50, fill=green!6, rounded corners=2pt,
+      font=\scriptsize\bfseries, inner sep=3pt, text=green!60!black] at (9.55, 0.3)
+  {RHS $= 0+\Pi_T+\varepsilon$ $\Rightarrow$ siempre satisfecha ($\varepsilon=0$)};
+
+% ================================================================
+%  SEPARADOR HORIZONTAL
+% ================================================================
+\draw[gray!40, dashed, thick] (-0.3, -0.15) -- (12.6, -0.15);
+
+% ================================================================
+%  PANEL INFERIOR — CASO C: viaje fuera de la etapa 1, restricción INACTIVA
+% ================================================================
+\fill[gray!4, rounded corners=4pt]
+  (-0.3, -1.85) rectangle (12.6, -0.35);
+\draw[gray!35, thick, rounded corners=4pt]
+  (-0.3, -1.85) rectangle (12.6, -0.35);
+
+\node[font=\small\bfseries, gray!55!black] at (6.15, -0.65)
+  {Caso C — INACTIVA};
+\node[font=\scriptsize, black!70] at (6.15, -1.0)
+  {$y_{i,1}\!=\!0$ (el viaje $i$ no pertenece a la etapa~1, sin importar si usa un arco $A_4$)};
+\node[font=\scriptsize, align=center] at (6.15, -1.4)
+  {(a) $\Pi_T(1-0)=\Pi_T$};
+\node[draw=gray!45, fill=gray!8, rounded corners=2pt,
+      font=\scriptsize\bfseries, inner sep=3pt, text=gray!45!black] at (6.15, -1.7)
+  {RHS $\ge \Pi_T + \text{(b)} + \varepsilon \gg 0$ $\Rightarrow$ siempre satisfecha ($\varepsilon=0$)};
+
+\end{tikzpicture}
+
+\caption{Activación de la penalización por término anticipado de una ruta de
+  una jornada (restricción~\eqref{eq:early_short}).
+  \textbf{Caso~A}: cuando el viaje $i$ es el último de la ruta ($x_{A_4}=1$)
+  y está en etapa~1 ($y_{i,1}=1$), ambos términos $\Pi_T$ se anulan y la
+  restricción obliga a $\varepsilon_{i,7}^h \geq D_{\mathrm{1jor}}-T_i$.
+  \textbf{Caso~B}: cuando el viaje es intermedio ($x_{A_4}=0$) pero sigue en
+  etapa~1, el término~(b) vale $\Pi_T \gg 0$ y la restricción queda
+  trivialmente satisfecha, permitiendo $\varepsilon_{i,7}^h=0$.
+  \textbf{Caso~C}: cuando el viaje no está en etapa~1 ($y_{i,1}=0$), el
+  término~(a) vale $\Pi_T \gg 0$ por sí solo, sin importar el valor de~(b), y
+  la restricción también queda trivialmente satisfecha.
+  La restricción \eqref{eq:early_long} sigue el mismo patrón para
+  las rutas de dos jornadas (etapa~3, $D_{\mathrm{2jor}}$).}
+\label{fig:d8_early}
+\end{figure}
+
+\noindent
+La variable $\varepsilon_{i7}^h$ penaliza término anticipado de rutas de una jornada;
+$\varepsilon_{i8}^h$, de rutas de dos jornadas.
+La restricción se activa únicamente cuando $i$ es el último viaje de la ruta
+(usa un arco $A_4$) y la etapa coincide.
+
+\begin{align}
+  \sum_{h=1}^{3}\varepsilon_{i7}^{h}
+    &\ge (D_{\mathrm{1jor}} - T_i)
+      - \Pi_T\!\left(1 - \sum_{(i,t_k,k,4)\in A_4} x^k_{it_k 4}\right)
+      - \Pi_T(1 - y_{i1})
+    &&\forall i \in N, \label{eq:early_short}\\[4pt]
+  \sum_{h=1}^{3}\varepsilon_{i8}^{h}
+    &\ge (D_{\mathrm{2jor}} - T_i)
+      - \Pi_T\!\left(1 - \sum_{(i,t_k,k,4)\in A_4} x^k_{it_k 4}\right)
+      - \Pi_T(1 - y_{i3})
+    &&\forall i \in N. \label{eq:early_long}
+\end{align}
+
+%------------------------------------------------------------
+\subsection{Control de rutas de servicio cortas ($r_i$)}
+\label{sec:jornadascortas}
+
+\noindent
+La variable $r_i \in \{0,1\}$ vale~1 si y solo si el viaje $i$ es el último de
+una ruta con una jornada, es decir, si el vehículo retorna al depósito al
+concluir la ruta desde la etapa~1.
+La restricción~\eqref{eq:r_lb} fija el valor de $r_i$ en uno cuando se cumple
+la condición señalada, mediante la cota inferior
+$r_i \ge x^k_{ij4} + y_{i1} - 1$.
+Como $r_i$ no aparece en la función objetivo, esta cota inferior por sí sola
+no impide que, en soluciones óptimas alternativas, $r_i$ tome el valor~1 sin
+que $i$ sea realmente el último viaje de una ruta de una jornada. Las
+restricciones~\eqref{eq:r_ub1}--\eqref{eq:r_ub2} cierran esa holgura y
+convierten a $r_i$ en un indicador exacto: \eqref{eq:r_ub1} obliga a $r_i=0$
+si $i$ no usa ningún arco de fin de ruta, y \eqref{eq:r_ub2} obliga a
+$r_i=0$ si $i$ no está en la etapa~1. Finalmente, la
+restricción~\eqref{eq:r_total} limita el número total de rutas de una jornada en
+la programación.
+
+\begin{align}
+  r_i &\ge x^k_{ij4} + y_{i1} - 1
+      && \forall (i,j,k,4) \in A_4, \label{eq:r_lb}\\[4pt]
+  r_i &\le \sum_{(i,t_k,k,4) \in A_4} x^k_{i t_k 4}
+      && \forall i \in N, \label{eq:r_ub1}\\[4pt]
+  r_i &\le y_{i1}
+      && \forall i \in N, \label{eq:r_ub2}\\[4pt]
+  \sum_{i \in N} r_i &\le N_{1\text{-jor}}. \label{eq:r_total}
+\end{align}

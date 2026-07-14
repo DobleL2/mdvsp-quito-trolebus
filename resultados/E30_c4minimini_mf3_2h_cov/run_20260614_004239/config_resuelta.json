@@ -1,0 +1,39 @@
+{
+  "nombre_experimento": "E129_c4minimini_mf3_2h_cov",
+  "exp_id": "E129",
+  "script_version": "",
+  "git_commit": "805de73",
+  "git_dirty": false,
+  "instancias": [
+    "../instancias/instance_C4_mini_mini.txt"
+  ],
+  "solver_base": {
+    "alpha": 50000.0,
+    "m_h3": [
+      200.0,
+      200.0,
+      200.0,
+      200.0,
+      200.0,
+      200.0,
+      200.0,
+      200.0,
+      200.0
+    ],
+    "time_limit": 7200.0,
+    "norel_heur_time": 0.0,
+    "mip_focus": 3,
+    "heuristics": 0.2,
+    "presolve": -1,
+    "cuts": -1,
+    "seed": 0
+  },
+  "grafo": {},
+  "sweep": {},
+  "grafo_sweep": {},
+  "repeticiones": 1,
+  "save_routes": false,
+  "corridas_planificadas": 1,
+  "warm_start_rutas_csv": "",
+  "warm_start_variables_csv": ""
+}

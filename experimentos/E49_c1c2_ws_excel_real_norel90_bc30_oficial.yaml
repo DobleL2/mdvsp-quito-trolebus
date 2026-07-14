@@ -1,0 +1,42 @@
+# c1c2_ws_excel_real_norel90_bc30_oficial — brazo WS (Excel real) + NoRel90 + B&C30 (2h)
+# Misma familia oficial que E142/E149. A diferencia de C4/C6/C4_C6, en C1_C2
+# los "codigos de operacion" del Excel NO identifican un vehiculo real (son
+# numeros de turno por flujo direccional), asi que no hay asignacion real
+# vehiculo<->viaje que copiar. Este warm start usa los 698/848 viajes
+# respaldados por el horario oficial del Excel (~todo el circuito C1
+# Recreo<->Labrador; el circuito C2 Labrador<->Moran casi no tiene respaldo,
+# sus horarios en la instancia no coinciden con las hojas del Excel) y corre
+# sobre ellos el mismo encadenamiento greedy + DP ya usado en
+# construir_warmstart_constructivo.py (bug de continuidad de deposito
+# corregido en esta sesion). m_h3=200 ya usado al generarlo (igual a esta
+# familia). Grafo por defecto (l=60) suficiente (tau max observado: 30 min).
+# Control: E176 (mismo max_jornadas_cortas=4) -no E142, default=2. Comparar
+# tambien contra E173 (WS constructivo puro, sin Excel, mismo bug
+# corregido) y contra el historico roto E149 (rechazado: violates
+# constraint r_total, por el bug de deposito).
+#
+# IMPORTANTE: primer intento (antes de este fix) fue rechazado por
+# "P2lo_552_626_0" -no por r_total. Causa raiz: Pi_P=3 (Big-M para
+# propagacion de P en src/mdvsp/modelo.py) es insuficiente para el caso
+# limite P[i]=3,p_inc=1,P[j]=0 con arco no usado (x=0): necesita Pi_P>=4.
+# Corregido en modelo.py (Pi_P=4), validado inyectando la solucion optima
+# ya conocida de E150 (obj=70065) sin ninguna violacion. Este warm start
+# tambien tiene 4 jornadas cortas (r=1) -> max_jornadas_cortas sube a 4.
+exp_id: E172
+instancias: [../instancias/instance_C1_C2.txt]
+warm_start:
+  rutas_csv: ../instancias/referencias/C1_C2_excel_v1/rutas.csv
+  variables_csv: ../instancias/referencias/C1_C2_excel_v1/variables.csv
+output_dir: ../resultados/E172_c1c2_ws_excel_real_norel90_bc30_oficial
+save_routes: true
+solver:
+  alpha: 50000.0
+  m_h3: [200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0]
+  time_limit: 7200.0
+  norel_heur_time: 5400.0
+  mip_focus: 3
+  heuristics: 0.2
+  presolve: -1
+  cuts: -1
+  max_jornadas_cortas: 4
+  seed: 0

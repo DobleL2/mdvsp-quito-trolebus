@@ -1,0 +1,19 @@
+# E154 — RE-EJECUCIÓN de E143 (C1_C2, NoRel 240+B&C 60, 5h, mf3, alpha=50000) CON
+# EXPORTACIÓN DE SOLUCIÓN. save_routes: true para obtener rutas representativas de C1_C2
+# (E143 deja ~74 viajes sin cubrir, frente al caso degenerado de E153, ~209 sin cubrir).
+# Determinista (seed 0) => reproduce el incumbente de E143.
+# Lanzar con: python src/ejecutar_experimentos.py --config experimentos/E154_c1c2_mf3_norel240_bc60_savesol.yaml
+# Salida: experimentos/Modelo/experimentos/E154_c1c2_mf3_norel240_bc60_savesol/run_*/soluciones/
+exp_id: E154
+save_routes: true
+instancias: [../instancias/instance_C1_C2.txt]
+solver:
+  alpha: 50000.0
+  m_h3: [200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0]
+  time_limit: 18000.0
+  norel_heur_time: 14400.0
+  mip_focus: 3
+  heuristics: 0.2
+  presolve: -1
+  cuts: -1
+  seed: 0

@@ -1,0 +1,12 @@
+exp_id: E099
+instancias: [../instancias/instance_C1_C2.txt]
+solver:
+  alpha: 50000.0
+  m_h3: [200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0]
+  time_limit: 7200.0
+  norel_heur_time: 0.0
+  mip_focus: 3
+  heuristics: 0.2
+  presolve: -1
+  cuts: -1
+  seed: 0

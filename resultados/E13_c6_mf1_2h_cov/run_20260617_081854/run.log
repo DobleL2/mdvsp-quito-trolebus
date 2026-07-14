@@ -1,0 +1,11 @@
+[08:18:54] Experimento: E145_c6_mf1_2h_cov  |  git=919beff+dirty  |  script_version=N/A
+[08:18:54] Instancias=1 combos_solver=1 combos_grafo=1 repeticiones=1 total_corridas=1
+[08:18:54] Warm start: ninguno
+[08:18:54] [1/1] run_0001 -> instance_C6.txt | combo_solver 1 | combo_grafo 1 | rep 1
+[08:18:54]     solver=alpha=50000.0 f_k=None Delta_2=None P1a=None P1b=None P3a=None P3b=None D1j=None D2j=None max_jornadas_cortas=None tl=7200.0 norel=0.0
+[08:18:54]     grafo=nu1=0 l1=60 nu2=0 l2=60 nu3=0 l3=60 tau_max=60
+[10:18:59]     resultado=status=LIMITE DE TIEMPO obj=12658.0 bound=5717.0 gap=0.5483488702796607 cpu=7200.06s veh=5 no_cub=0 rutas=5
+[10:18:59]     alerta=gantt_run no generado: '/Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/figuras/gantt/E145_c6_mf1_2h_cov/gantt_run_0001_C6.png' is not in the subpath of '/Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/Modelo'
+[10:18:59]     alerta=gantt_primer_viaje no generado: '/Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/figuras/gantt/E145_c6_mf1_2h_cov/gantt_run_0001_C6_primer_viaje.png' is not in the subpath of '/Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/Modelo'
+[10:18:59] Resumen final: corridas=1, corridas_con_rutas=1, mejor_obj=12658.0, mejor_run=run_0001
+[10:18:59] Resultados guardados en: /Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/Modelo/experimentos/E145_c6_mf1_2h_cov/run_20260617_081854/resultados.csv

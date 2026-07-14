@@ -1,0 +1,26 @@
+# c4c6_ws_excel_real_norel90_bc30_oficial — brazo WS (Excel real) + NoRel90 + B&C30 (2h)
+# Misma familia oficial que E140/E148. Warm start real de la empresa (T
+# calculado + DP de etiquetado, m_h3=200 plano igual al resto de la familia).
+# Grafo por defecto (l=60) suficiente para el relevo real.
+# IMPORTANTE: mismo hallazgo que en C4 (E169) -las 10 rutas "tipo C4"
+# heredadas en C4_C6 solo pueden cerrar CORTO bajo m_h3=200 plano (deficit
+# de cierre largo 243-252min > tope 235). max_jornadas_cortas sube a 10.
+# Control correspondiente: E175 (mismo max_jornadas_cortas=10) -no E140.
+exp_id: E171
+instancias: [../instancias/instance_C4_C6.txt]
+warm_start:
+  rutas_csv: ../instancias/referencias/C4C6_excel_etiquetado_v2_mf3cov/rutas.csv
+  variables_csv: ../instancias/referencias/C4C6_excel_etiquetado_v2_mf3cov/variables.csv
+output_dir: ../resultados/E171_c4c6_ws_excel_real_norel90_bc30_oficial
+save_routes: true
+solver:
+  alpha: 50000.0
+  m_h3: [200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0]
+  time_limit: 7200.0
+  norel_heur_time: 5400.0
+  mip_focus: 3
+  heuristics: 0.2
+  presolve: -1
+  cuts: -1
+  max_jornadas_cortas: 10
+  seed: 0

@@ -1,0 +1,30 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Bytecode y cachés de Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Artefactos de compilación de LaTeX (formato-tic/)
+formato-tic/*.aux
+formato-tic/*.log
+formato-tic/*.out
+formato-tic/*.toc
+formato-tic/*.lof
+formato-tic/*.lot
+formato-tic/*.bbl
+formato-tic/*.blg
+formato-tic/*.synctex.gz
+formato-tic/Capitulos-Anexos/*.aux

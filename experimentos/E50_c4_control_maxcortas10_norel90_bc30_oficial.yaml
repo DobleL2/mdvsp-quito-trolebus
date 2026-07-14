@@ -1,0 +1,22 @@
+# c4_control_maxcortas10_norel90_bc30_oficial — control de E169.
+# Misma familia oficial que E136 pero con max_jornadas_cortas=10 (en vez
+# del default=2), para comparar de forma justa contra E169 (WS real Excel,
+# que necesita max_jornadas_cortas=10 porque sus 10 rutas reales solo
+# pueden cerrar CORTO bajo m_h3=200 plano). Sin este control, comparar
+# E169 contra E136 (default=2) no aislaria el efecto del warm start, ya
+# que el espacio factible del modelo seria distinto entre ambos.
+exp_id: E174
+instancias: [../instancias/instance_C4.txt]
+output_dir: ../resultados/E174_c4_control_maxcortas10_norel90_bc30_oficial
+save_routes: true
+solver:
+  alpha: 50000.0
+  m_h3: [200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0]
+  time_limit: 7200.0
+  norel_heur_time: 5400.0
+  mip_focus: 3
+  heuristics: 0.2
+  presolve: -1
+  cuts: -1
+  max_jornadas_cortas: 10
+  seed: 0

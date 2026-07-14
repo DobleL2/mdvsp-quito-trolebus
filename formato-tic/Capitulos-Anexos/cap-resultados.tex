@@ -1,0 +1,1883 @@
+\chapter{Resultados computacionales}
+\label{cap:resultados}
+
+Este capítulo reporta los resultados computacionales de la aplicación del
+modelo MD-VSP (de asignación de flota multidepósito) con pausas laborales,
+descrito en el capítulo anterior.
+El objetivo es evaluar la viabilidad del modelo en instancias de distinta escala:
+desde 20 viajes (C4\_mini\_mini) hasta 848 viajes (C1\_C2), cubriendo así
+desde casos de prueba controlados hasta escenarios de escala real.
+La Sección~\ref{sec:instancias} describe las instancias de prueba; la
+Sección~\ref{sec:resultados} presenta el proceso de calibración de parámetros y
+los experimentos de optimización.
+
+Todos los experimentos se ejecutaron en un computador con procesador
+Apple M1~Max (10 núcleos), 64~GB de memoria RAM y sistema operativo
+macOS Sequoia~15.6. Como solver de programas lineales enteros mixtos se
+empleó Gurobi Optimizer, versión~13.0.1. El código del modelo y de los
+experimentos fue desarrollado en lenguaje Python~3.12. Tanto el código
+como las instancias y los resultados de los experimentos están
+disponibles en el siguiente repositorio de GitHub:
+\url{https://github.com/DobleL2/mdvsp-quito-trolebus}.
+
+%=============================================================
+\section{Instancias}
+\label{sec:instancias}
+
+Las instancias empleadas para los experimentos computacionales fueron
+construidas a partir de datos reales de la operación del \textbf{Corredor
+Central Trolebús} de la ciudad de Quito (Ecuador), que fueron proporcionados
+por la \textbf{Empresa Pública Metropolitana de Transporte de Pasajeros de
+Quito} (EPMTPQ), entidad que opera el sistema.
+
+El Trolebús es el eje troncal más antiguo del Sistema Integrado de Transporte
+Metropolitano (SITM-Q, red Metrobús-Q): un corredor de aproximadamente 24~km
+de vía exclusiva con cerca de 39~paradas que recorre la ciudad de sur a norte,
+articulado sobre los terminales de \emph{Quitumbe} (extremo sur),
+\emph{El Recreo} y \emph{Morán Valverde} (estaciones integradoras del sur-centro)
+y \emph{El Labrador} (estación multimodal del norte).
+Sobre esta infraestructura la EPMTPQ opera varios circuitos o líneas de servicio,
+cada uno con un recorrido origen--destino y una programación de viajes propia:
+las líneas empleadas como instancias en este trabajo son:
+%
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{C1:} El Recreo~$\leftrightarrow$~El Labrador
+        (recorrido sur-centro a norte).
+  \item \textbf{C2:} Morán Valverde~$\leftrightarrow$~El Labrador
+        (recorrido sur a norte, el más extenso del corredor).
+  \item \textbf{C4:} Terminal Quitumbe~$\leftrightarrow$~La Colón
+        (recorrido del extremo sur al centro-norte).
+  \item \textbf{C6:} Terminal Quitumbe~$\leftrightarrow$~El Recreo
+        (recorrido corto en el sur de la ciudad).
+\end{itemize}
+%
+Cada instancia modela rutas de servicio de hasta 16~h con dos pausas para
+descanso y una pausa de relevo, estructura que replica directamente la
+arquitectura de rutas del modelo MILP (Capítulo~\ref{cap:modelo},
+Secciones~\ref{sec:propTP}--\ref{sec:jornadascortas}).
+Las líneas C1 y C2 son líneas abiertas: cada viaje de las mismas opera en
+una sola dirección, de norte a sur o de sur a norte.
+En contraste, cada viaje de las líneas cerradas C4 y C6 empieza y termina en
+el Terminal Quitumbe; en el otro extremo de la línea, el bus realiza
+únicamente un giro para cambiar el sentido del recorrido.
+Las rutas de servicio deben cumplir con las especificaciones señaladas al
+inicio del Capítulo~\ref{cap:modelo}: la gran mayoría se componen de dos
+jornadas laborales (rutas largas), mientras que una pequeña cantidad de
+rutas en algunas instancias están diseñadas para una única jornada de
+conducción (rutas cortas).
+Las instancias se agrupan en dos familias según su origen y escala:
+instancias con depósito único (C4, C6, C4\_C6)
+y multi-depósito (C1\_C2),
+que representa el caso de escala máxima.
+Esto permite estudiar el efecto de la escala de forma
+incremental: C4 fue el banco de prueba inicial para depurar el modelo y verificar
+la formulación antes de escalar a instancias más complejas.
+
+%=============================================================
+\subsection{Descripción de las instancias}
+\label{sec:descripcion}
+
+La Figura~\ref{fig:f1_gantt_c1c2} presenta, a modo de introducción visual, una
+muestra de la solución obtenida por el modelo para la instancia C1\_C2
+(experimento~E01, configuración NoRel~D: 240~min NoRel~+ 60~min B\&C, mf3,
+$\alpha=50{,}000$; Sección~\ref{sec:norel}): 14 de las 50~rutas de la
+solución, agrupadas por depósito y ordenadas de forma ascendente por duración
+dentro de cada grupo.
+El diagrama evidencia la estructura de pausas que las restricciones del modelo
+imponen sobre toda ruta de servicio: cada ruta larga (dos jornadas) encadena
+los tres tipos de arco de espera —conexión directa~$A_1$, pausa para
+descanso~$A_2$ y relevo entre jornadas~$A_3$—, mientras que las rutas cortas
+(una jornada) solo emplean $A_1$ y $A_2$, sin relevo.
+Los parámetros cuantitativos de todas las instancias se detallan en la
+Sección~\ref{sec:parametros} y el formato de archivo en la
+Sección~\ref{sec:formato}.
+
+\paragraph{Rutas de servicio de los vehículos — instancia C1\_C2 (solución E01).}
+La Figura~\ref{fig:f1_gantt_c1c2} muestra 14 de las 50~rutas de la solución
+del experimento~E01 (772 de los 848~viajes cubiertos), elegidas para
+representar los tres depósitos de la instancia —Recreo (24~rutas en la
+solución completa), Labrador (19) y Morán Valverde (7)— y el rango completo de
+duraciones observado, desde las 2~rutas de una sola jornada
+($\approx8.5$~h) hasta las rutas más largas de dos jornadas ($\approx17$~h).
+Cada fila corresponde a una ruta y cada barra a un viaje, dibujada según el
+tiempo transcurrido desde el inicio de la ruta (no la hora del día), de modo
+que las 14~filas queden alineadas en $T=0$.
+Los tramos de espera entre viajes consecutivos se colorean según el tipo de
+arco que asigna el modelo:
+\textcolor{colorA1!25}{$A_1$ (conexión directa)}, la mayoría de los tramos;
+\textcolor{colorA2!70}{$A_2$ (pausa para descanso)}; y
+\textcolor{colorA3!70}{$A_3$ (relevo entre jornadas)}, presente solo en las
+rutas largas.
+A diferencia de la asignación operativa real sin restricciones estructurales
+(que no distingue tipos de pausa), aquí el relevo~$A_3$ ocurre siempre dentro
+de una ventana relativamente angosta en torno a $D_2=480$~min (rango
+observado: 434--605~min en las 11~rutas largas de la muestra), mientras que
+las pausas para descanso~$A_2$ se ubican con mayor dispersión en torno a
+$D_1=240$ y $D_3=720$~min (rangos observados: 258--504~min y 639--903~min,
+respectivamente), reflejando que estas últimas admiten mayor holgura dentro
+de cada jornada.
+
+\begin{figure}[H]
+\centering
+%
+% Gantt de una muestra representativa de la solucion del modelo para C1_C2
+% (experimento E154, NoRel config D: 240min NoRel + 60min B&C, mf3, alpha=50000).
+% 14 de las 50 rutas de la solucion, agrupadas por deposito (Moran Valverde,
+% Labrador, Recreo) y ordenadas por duracion ascendente dentro de cada grupo.
+% Eje X = tiempo transcurrido desde el inicio de la ruta (T=0 por fila).
+% Colores de segmento: colorA1!75 = viaje; colorA1!25 = espera A1 (conexion
+% directa); colorA2!70 = pausa para descanso A2; colorA3!70 = relevo A3.
+% Fuente: experimentos/Modelo/experimentos/E154_c1c2_mf3_norel240_bc60_savesol/
+% run_20260701_213521/soluciones/run_0001_instance_C1_C2.csv (rutas) +
+% analisis/rutas/detalle_arcos.csv (tipo de arco por tramo, exp_id=E154) +
+% instancias/instance_C1_C2.txt (a_i, b_i por viaje).
+% Escala: x = 0.013 cm/min; y = 0.40 cm/fila.
+%
+\begin{tikzpicture}[x=0.013cm, y=0.40cm, >=Stealth]
+
+% Lineas guia verticales (relativas al inicio de ruta): D1=240, D2=480, D3=720, D4=960
+\foreach \xpos/\lbl in {240/{$D_1$}, 480/{$D_2$}, 720/{$D_3$}, 960/{$D_4$}}{
+  \draw[gray!45, thin, dashed] (\xpos, -0.3) -- (\xpos, 16.3);
+  \node[above, font=\tiny\bfseries, gray!60] at (\xpos, 16.3) {\lbl};
+}
+
+% Barras de viaje   a/b/fila (tiempo relativo al inicio de la ruta)
+\foreach \ai/\bi/\r in {
+  0/48/0, 57/105/0, 116/181/0, 202/267/0, 278/326/0, 349/414/0, 416/462/0, 463/509/0,
+  0/45/1, 47/92/1, 99/147/1, 155/203/1, 211/259/1, 265/313/1, 315/363/1, 365/413/1,
+  427/475/1, 480/528/1, 564/612/1, 623/671/1, 683/731/1, 737/785/1, 788/836/1, 840/886/1,
+  890/936/1, 0/45/2, 47/92/2, 94/139/2, 141/186/2, 189/254/2, 261/309/2, 311/359/2,
+  362/410/2, 424/472/2, 489/537/2, 545/593/2, 611/676/2, 682/730/2, 731/779/2, 784/832/2,
+  848/913/2, 920/966/2, 0/45/3, 50/95/3, 100/145/3, 151/216/3, 225/273/3, 285/333/3,
+  344/392/3, 398/463/3, 507/555/3, 583/631/3, 640/688/3, 701/749/3, 764/812/3, 815/863/3,
+  880/928/3, 931/977/3, 0/45/4, 50/95/4, 97/142/4, 145/190/4, 195/243/4, 248/296/4,
+  299/347/4, 349/397/4, 402/450/4, 453/501/4, 506/554/4, 605/653/4, 662/710/4, 721/769/4,
+  769/817/4, 877/942/4, 948/994/4, 0/48/6, 49/114/6, 130/195/6, 204/252/6, 264/312/6,
+  315/363/6, 372/420/6, 423/471/6, 472/518/6, 0/48/7, 53/101/7, 106/154/7, 197/245/7,
+  258/323/7, 369/434/7, 462/510/7, 510/575/7, 579/625/7, 653/699/7, 0/45/8, 51/96/8,
+  103/148/8, 153/201/8, 206/271/8, 274/322/8, 327/375/8, 419/467/8, 478/526/8, 527/575/8,
+  582/630/8, 646/694/8, 710/758/8, 766/814/8, 838/884/8, 886/932/8, 0/45/9, 50/95/9,
+  102/147/9, 157/205/9, 214/262/9, 270/318/9, 326/374/9, 379/427/9, 448/496/9, 530/578/9,
+  611/676/9, 692/740/9, 754/802/9, 820/868/9, 877/923/9, 928/974/9, 0/45/10, 50/95/10,
+  100/145/10, 152/200/10, 208/256/10, 264/312/10, 348/396/10, 410/458/10, 483/531/10, 541/606/10,
+  611/659/10, 710/758/10, 766/814/10, 836/884/10, 893/939/10, 948/994/10, 0/48/12, 75/123/12,
+  145/193/12, 193/241/12, 247/312/12, 320/385/12, 437/485/12, 485/533/12, 542/590/12, 592/640/12,
+  667/713/12, 714/760/12, 0/45/13, 49/94/13, 96/141/13, 146/191/13, 195/240/13, 245/293/13,
+  301/349/13, 356/404/13, 419/467/13, 482/530/13, 539/587/13, 592/640/13, 646/694/13, 704/752/13,
+  764/812/13, 828/876/13, 882/930/13, 0/45/14, 50/95/14, 100/145/14, 153/201/14, 213/261/14,
+  264/312/14, 333/381/14, 382/430/14, 433/481/14, 494/542/14, 554/619/14, 625/673/14, 682/730/14,
+  737/802/14, 814/862/14, 892/938/14, 943/1008/14, 0/45/15, 50/95/15, 99/144/15, 147/192/15,
+  194/242/15, 269/334/15, 338/386/15, 388/436/15, 449/497/15, 522/570/15, 576/641/15, 656/704/15,
+  723/771/15, 778/826/15, 833/881/15, 925/971/15, 974/1020/15
+}{
+  \fill[colorA1!75] (\ai, {\r+0.12}) rectangle (\bi, {\r+0.72});
+}
+
+% Esperas A1 (conexion directa)
+\foreach \ai/\bi/\r in {
+  48/57/0, 105/116/0, 181/202/0, 267/278/0, 414/416/0, 462/463/0, 45/47/1, 92/99/1,
+  147/155/1, 203/211/1, 259/265/1, 313/315/1, 363/365/1, 413/427/1, 612/623/1, 671/683/1,
+  731/737/1, 785/788/1, 836/840/1, 45/47/2, 92/94/2, 139/141/2, 186/189/2, 254/261/2,
+  309/311/2, 359/362/2, 537/545/2, 593/611/2, 676/682/2, 730/731/2, 779/784/2, 913/920/2,
+  45/50/3, 95/100/3, 145/151/3, 216/225/3, 273/285/3, 333/344/3, 392/398/3, 631/640/3,
+  688/701/3, 749/764/3, 812/815/3, 928/931/3, 45/50/4, 95/97/4, 142/145/4, 190/195/4,
+  243/248/4, 296/299/4, 347/349/4, 397/402/4, 450/453/4, 653/662/4, 710/721/4, 769/769/4,
+  942/948/4, 48/49/6, 114/130/6, 195/204/6, 312/315/6, 363/372/6, 420/423/6, 471/472/6,
+  48/53/7, 101/106/7, 154/197/7, 245/258/7, 510/510/7, 575/579/7, 45/51/8, 96/103/8,
+  148/153/8, 201/206/8, 271/274/8, 322/327/8, 467/478/8, 575/582/8, 630/646/8, 694/710/8,
+  758/766/8, 884/886/8, 45/50/9, 95/102/9, 147/157/9, 205/214/9, 262/270/9, 318/326/9,
+  374/379/9, 578/611/9, 676/692/9, 740/754/9, 868/877/9, 923/928/9, 45/50/10, 95/100/10,
+  145/152/10, 200/208/10, 256/264/10, 396/410/10, 531/541/10, 606/611/10, 659/710/10, 758/766/10,
+  884/893/10, 939/948/10, 48/75/12, 123/145/12, 193/193/12, 241/247/12, 312/320/12, 485/485/12,
+  533/542/12, 590/592/12, 713/714/12, 45/49/13, 94/96/13, 141/146/13, 191/195/13, 240/245/13,
+  293/301/13, 349/356/13, 530/539/13, 587/592/13, 640/646/13, 694/704/13, 752/764/13, 812/828/13,
+  45/50/14, 95/100/14, 145/153/14, 201/213/14, 261/264/14, 381/382/14, 430/433/14, 542/554/14,
+  619/625/14, 673/682/14, 730/737/14, 802/814/14, 938/943/14, 45/50/15, 95/99/15, 144/147/15,
+  192/194/15, 242/269/15, 334/338/15, 436/449/15, 570/576/15, 641/656/15, 704/723/15, 771/778/15,
+  826/833/15, 971/974/15
+}{
+  \fill[colorA1!25] (\ai, {\r+0.12}) rectangle (\bi, {\r+0.72});
+}
+
+% Pausas para descanso A2
+\foreach \ai/\bi/\r in {
+  326/349/0, 475/480/1, 886/890/1, 410/424/2, 832/848/2, 463/507/3, 863/880/3, 501/506/4,
+  817/877/4, 252/264/6, 323/369/7, 625/653/7, 375/419/8, 814/838/8, 427/448/9, 802/820/9,
+  312/348/10, 814/836/10, 385/437/12, 640/667/12, 404/419/13, 876/882/13, 312/333/14, 862/892/14,
+  386/388/15, 881/925/15
+}{
+  \fill[colorA2!70] (\ai, {\r+0.12}) rectangle (\bi, {\r+0.72});
+}
+
+% Relevo entre jornadas A3
+\foreach \ai/\bi/\r in {
+  528/564/1, 472/489/2, 555/583/3, 554/605/4, 434/462/7, 526/527/8, 496/530/9, 458/483/10,
+  467/482/13, 481/494/14, 497/522/15
+}{
+  \fill[colorA3!70] (\ai, {\r+0.12}) rectangle (\bi, {\r+0.72});
+}
+
+% Separadores y etiquetas de deposito (a la derecha, texto rotado)
+\draw[black!25, thin] (-14, 5.42) -- (1000, 5.42);
+\draw[black!25, thin] (-14, 11.42) -- (1000, 11.42);
+\node[rotate=90, anchor=south, font=\tiny\bfseries, black!55] at (1040, 2.42) {Morán Valverde};
+\node[rotate=90, anchor=south, font=\tiny\bfseries, black!55] at (1040, 8.42) {Labrador};
+\node[rotate=90, anchor=south, font=\tiny\bfseries, black!55] at (1040, 13.92) {Recreo};
+
+% Ejes
+\draw[->, black!60, thick] (-5, -0.6) -- (1090, -0.6)
+  node[right, font=\scriptsize] {Tiempo};
+\draw[->, black!60, thick] (-5, -0.6) -- (-5, 16.9)
+  node[above, font=\small] {Ruta};
+
+% Ticks eje X (cada 2 h desde el inicio de ruta)
+\foreach \xpos/\hh in {
+  0/{0h}, 120/{2h}, 240/{4h}, 360/{6h}, 480/{8h}, 600/{10h}, 720/{12h},
+  840/{14h}, 960/{16h}, 1080/{18h}
+}{
+  \draw[black!45] (\xpos, -0.75) -- (\xpos, -0.45);
+  \node[below, font=\tiny, black!60] at (\xpos, -0.7) {\hh};
+}
+
+% Etiquetas de fila (identificador de ruta en la solucion E154)
+\foreach \rid/\r in {
+  47/0, 49/1, 44/2, 48/3, 50/4,
+  42/6, 34/7, 38/8, 37/9, 43/10,
+  13/12, 7/13, 16/14, 21/15
+}{
+  \node[left, font=\tiny, black!70] at (-14, {\r+0.42}) {R\rid};
+}
+
+% Leyenda
+\node[draw=gray!45, fill=white, rounded corners=3pt, inner sep=4pt,
+      anchor=north west, align=left, font=\scriptsize] at (-5,-1.7) {
+  \textcolor{colorA1!75}{\rule[0.6ex]{5mm}{2pt}}\; Viaje (servicio) \quad
+  \textcolor{colorA1!25}{\rule[0.6ex]{5mm}{2pt}}\; Espera $A_1$ \quad
+  \textcolor{colorA2!70}{\rule[0.6ex]{5mm}{2pt}}\; Pausa descanso $A_2$ \quad
+  \textcolor{colorA3!70}{\rule[0.6ex]{5mm}{2pt}}\; Relevo $A_3$
+};
+
+\end{tikzpicture}
+
+\caption{Muestra de 14~rutas (de 50) de la solución obtenida por el modelo
+  para la instancia C1\_C2 (experimento~E01, configuración NoRel~D,
+  Sección~\ref{sec:norel}): cada fila es una ruta de servicio, agrupada por
+  depósito de origen (Morán Valverde, Labrador, Recreo, de abajo hacia arriba)
+  y ordenada de forma ascendente por duración dentro de cada grupo; cada barra
+  (\textcolor{colorA1!75}{azul}) es un viaje, situado según el tiempo
+  transcurrido desde el inicio de esa ruta (las 14~filas comienzan en $T=0$,
+  no en la misma hora del día).
+  Los tramos entre viajes consecutivos se colorean por tipo de arco:
+  \textcolor{colorA1!25}{$A_1$} (conexión directa),
+  \textcolor{colorA2!70}{$A_2$} (pausa para descanso) y
+  \textcolor{colorA3!70}{$A_3$} (relevo entre jornadas, ausente en las
+  2~rutas de una sola jornada de la muestra: R42 y R47).
+  Las líneas discontinuas marcan los centros de pausa $D_1$, $D_2$, $D_3$ y el
+  horizonte $D_4$, medidos desde el inicio de cada ruta y por tanto comunes a
+  las 14~filas.}
+\label{fig:f1_gantt_c1c2}
+\end{figure}
+
+\paragraph{Familias de instancias.}
+Las instancias se organizan en dos familias según su origen operativo.
+
+\begin{itemize}\setlength\itemsep{3pt}
+  \item \textbf{Instancias con depósito único (C4, C6, C4\_C6).}
+        Ambas instancias provienen del corredor Quitumbe (sur de Quito)
+        y comparten un único depósito con capacidad de 15~vehículos.
+        Al ser completamente intra-depósito, la restricción de conservación de
+        flujo se satisface de forma trivial: cada vehículo parte y regresa al
+        mismo terminal.
+        En este caso, la restricción de conservación de flujo multiproducto se
+        transforma en una restricción clásica de conservación de flujo.
+        C4 comprende 50~viajes y fue la primera instancia en alcanzar solución
+        óptima demostrada (experimento~E02, gap\,=\,0\,\% en 422~s);
+        C6 amplía la cobertura horaria con 60~viajes y sirve como
+        referencia de comparación para configuraciones de parámetros.
+        C4\_C6 combina ambas en una sola instancia de 110~viajes que permite
+        estudiar el efecto del tamaño sin cambiar la estructura de depósito.
+        Adicionalmente, por submuestreo de los viajes de C4 se derivaron dos
+        versiones reducidas, C4\_mini (35~viajes) y C4\_mini\_mini (20~viajes),
+        empleadas para acotar el umbral de tratabilidad del modelo: son las
+        únicas instancias que se resuelven a optimalidad probada
+        (Sección~\ref{sec:mipfocus}).
+
+  \item \textbf{Instancia multi-depósito C1\_C2.}
+        Integra las rutas de las líneas C1 (El Recreo--El Labrador) y
+        C2 (Morán Valverde--El Labrador) en un único problema con
+        3~depósitos y 848~viajes, cubriendo todo el día operativo
+        (05:00--22:46).
+        El 100\,\% de sus viajes es inter-depósito: cada viaje conecta dos
+        terminales distintos (p.~ej., un viaje puede iniciar en El Recreo y
+        terminar en El Labrador).
+        Sin embargo, cada ruta del modelo sigue despachándose y retornando a
+        un único depósito~$k$ a través de sus propios arcos~$A_0$ y~$A_4$
+        (que nunca conectan depósitos distintos entre sí); lo que activa la
+        restricción de conservación de flujo por depósito
+        (restricción~\eqref{eq:flujo}) es que el solver debe decidir, para
+        cada ruta, a qué depósito asignarla y balancear el número de rutas
+        despachadas y retornadas en cada terminal contra la capacidad~$C_k$
+        disponible.
+        Esta necesidad de asignación por depósito es la característica que
+        hace no-trivial la planificación multi-depósito respecto al caso de
+        depósito único.
+        Sus 404\,344~variables y 1\,777\,268~restricciones hacen que incluso
+        la relajación~LP sea computacionalmente costosa.
+        Constituye, por tanto, el principal banco de prueba para evaluar la
+        escalabilidad del solver.
+\end{itemize}
+
+%=============================================================
+\subsection{Parámetros de las instancias}
+\label{sec:parametros}
+
+Las instancias cubren un rango amplio de escala: desde 20 viajes (C4\_mini\_mini)
+hasta 848 viajes (C1\_C2), un factor de~$\approx\!42\times$ entre extremos.
+La relación $|N|/\Sigma C_k$ (viajes por bus disponible) varía entre
+1.3 (C4\_mini\_mini: 20/15) y 14.9 (C1\_C2: 848/57), indicando distintos niveles de
+carga sobre la flota; valores más altos implican rutas más largas y mayor
+presión sobre las ventanas de pausa del modelo.
+El Cuadro~\ref{tab:params} resume los parámetros clave de cada instancia.
+
+\begin{table}[H]
+\centering
+\caption{Parámetros cuantitativos de las instancias.
+  $|N|$: viajes; $|K|$: depósitos; $\Sigma C_k$: buses disponibles;
+  $[a_{\min},\, b_{\max}]$: ventana operativa;
+  $\bar{d}$: duración media de viaje (min);
+  $[d_{\min}, d_{\max}]$: rango de duración;
+  Inter-dep.: porcentaje de viajes con depósito de origen distinto al de destino.}
+\label{tab:params}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l r r r l r l r@{}}
+\toprule
+Inst. & $|N|$ & $|K|$ & $\Sigma C_k$
+      & $[a_{\min},\, b_{\max}]$
+      & $\bar{d}$ [min]
+      & $[d_{\min}, d_{\max}]$
+      & Inter-dep. \\
+\midrule
+C4\_mini\_mini & 20  & 1 & 15 & [06:00,\;18:00] & 114.7 & [108,\;115] & 0\,\%   \\
+C4\_mini       & 35  & 1 & 15 & [06:00,\;18:42] & 114.8 & [108,\;115] & 0\,\%   \\
+C4       & 50  & 1 & 15 & [06:00,\;19:25] & 114.9 & [108,\;115] & 0\,\%   \\
+C6       & 60  & 1 & 15 & [06:06,\;20:52] &  52.0 & [52,\;52]   & 0\,\%   \\
+C4\_C6   & 110 & 1 & 15 & [06:00,\;20:52] &  80.6 & [52,\;115]  & 0\,\%   \\
+C1\_C2 & 848 & 3 & 57 & [05:00,\;22:46] & 50.2 & [45,\;65]  & 100\,\% \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Se destacan cuatro observaciones.
+(1)~C6 es la instancia con duración más uniforme: todos sus viajes duran
+exactamente 52~min.
+Esta homogeneidad implica que todos los pares compatibles comparten el mismo
+tiempo muerto~$\tau_{ij}$, lo que produce un grafo de compatibilidad
+especialmente regular y facilita la exploración del espacio de soluciones
+por parte del solver.
+(2)~C4 tiene los viajes más largos ($\bar{d}\approx115$~min), más del doble
+que la instancia combinada C1\_C2 ($\bar{d}\approx50$~min).
+A modo de referencia, el viaje más corto de C4 (108~min) supera al más largo
+de C1\_C2 (65~min), lo que refleja naturalezas operativas
+radicalmente distintas entre ambas líneas.
+En general, viajes más cortos implican un mayor número de viajes por ruta de
+servicio, lo que aumenta la complejidad de la instancia.
+(3)~Las tres instancias de depósito único (C4, C6, C4\_C6) son íntegramente
+intra-depósito: cada vehículo despacha y retorna a un único terminal, pues
+sus arcos~$A_0$ y~$A_4$ apuntan siempre al mismo depósito~$k$, lo que hace
+trivial el balance de flujo.
+(4)~La instancia combinada C1\_C2 es íntegramente
+inter-depósito: cada viaje conecta dos terminales distintos, lo que
+activa plenamente la restricción de conservación de flujo por depósito del
+modelo (restricción~\eqref{eq:flujo}).
+Esto obliga al solver a equilibrar los flujos de entrada y salida en cada
+terminal, lo que aumenta la complejidad combinatoria respecto al caso
+de un único depósito.
+
+%=============================================================
+\subsection{Formato de las instancias}
+\label{sec:formato}
+
+Cada instancia se almacena en un archivo de texto plano
+organizado en cuatro bloques separados por líneas de comentario.
+El archivo es leído por el módulo \texttt{instancia.py} del proyecto, que
+convierte todos los tiempos en formato HH:MM a enteros en minutos desde
+medianoche y construye los objetos \texttt{Viaje} y \texttt{Deposito} que
+utiliza el solver.
+Esta conversión garantiza la condición de integralidad temporal del modelo
+($a_i,\, b_i \in \mathbb{Z}_{\ge 0}$), que simplifica la verificación de
+compatibilidad entre viajes a comparaciones de enteros.
+
+\begin{enumerate}\setlength\itemsep{2pt}
+  \item \textbf{Cabecera:}
+        número de depósitos~$|K|$, número de viajes~$|N|$ e indicador de período.
+  \item \textbf{Bloque de depósitos} (una línea por cada depósito):
+        identificador~$k$, nombre del terminal y capacidad~$C_k$
+        (número máximo de vehículos disponibles).
+  \item \textbf{Bloque de viajes} (una línea por cada viaje):
+        identificador~$i$, hora de inicio~$a_i$ (HH:MM), hora de fin~$b_i$ (HH:MM),
+        depósito de origen y depósito de destino.
+  \item \textbf{Estructura de ruta} (una línea por cada tipo admisible de
+        ruta): horizonte máximo~$D_4$ (HH:MM), número de pausas y,
+        por cada pausa, el centro temporal~$D_p$ (HH:MM) y la
+        duración objetivo~$\hat{P}$ (HH:MM, campo \texttt{dur} en el archivo).
+\end{enumerate}
+
+El siguiente ejemplo corresponde a la instancia C4 (extracto):
+
+\begin{small}
+\begin{verbatim}
+# Instancia
+1 50 1
+
+# Depósitos
+0 Quitumbe 15
+
+# Viajes
+0 06:00 07:48 0 0
+1 06:11 08:06 0 0
+...
+49 17:30 19:25 0 0
+
+# Estructura de ruta
+0 16:00 3 04:00 00:30 08:00 00:30 12:00 00:30
+\end{verbatim}
+\end{small}
+
+El bloque de \textit{estructura de ruta} codifica, en una sola línea, el
+identificador de depósito, el horizonte~$D_4$ y los tripletes de cada pausa.
+En el ejemplo, la línea \texttt{0 16:00 3 04:00 00:30 08:00 00:30 12:00 00:30}
+se interpreta como: depósito~0, $D_4=16$:00~h (960~min), tres pausas con
+centros $D_1=04$:00 (240~min), $D_2=08$:00 (480~min) y $D_3=12$:00 (720~min),
+cada una con duración objetivo $\hat{P}=30$~min.
+El Cuadro~\ref{tab:campos} detalla la correspondencia completa entre los campos
+del archivo y los parámetros del modelo matemático.
+
+\begin{table}[H]
+\centering
+\caption{Correspondencia entre campos del archivo de instancia y
+  parámetros del modelo MILP.
+  Los tiempos en formato HH:MM se convierten a minutos enteros al leer la instancia.}
+\label{tab:campos}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l l}
+\toprule
+Campo en archivo      & Parámetro del modelo      & Descripción \\
+\midrule
+\texttt{a\_i} (HH:MM) & $a_i \in \mathbb{Z}_{\ge 0}$ & Inicio del viaje $i$ (min desde medianoche) \\
+\texttt{b\_i} (HH:MM) & $b_i \in \mathbb{Z}_{>a_i}$  & Fin del viaje $i$ (min) \\
+\texttt{capacidad}    & $C_k$                         & Máx.\ vehículos del depósito $k$ \\
+\texttt{D4} (HH:MM)  & $D_4$                         & Horizonte máximo de operación (min) \\
+\texttt{D\_p} (HH:MM)& $D_1,\,D_2,\,D_3$            & Centros temporales de pausa (min) \\
+\texttt{dur} (HH:MM) & $\hat{P}$                     & Duración objetivo de cada pausa (min) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+En todas las instancias activas los parámetros de ruta son uniformes:
+$D_4=960$~min (16\,h), tres pausas con centros
+$D_1=240$, $D_2=480$, $D_3=720$~min
+y duración objetivo $\hat{P}=30$~min en cada una.
+Esta uniformidad es deliberada: al fijar la estructura de las rutas de
+servicio para todas las instancias, cualquier diferencia en el rendimiento
+del solver se atribuye exclusivamente a la escala del grafo ($|N|$, $|K|$,
+$|A|$) y no a distintas configuraciones de pausas.
+Esto permite comparar directamente los resultados computacionales entre
+instancias en las secciones siguientes.
+
+\paragraph{Parámetros de calibración del modelo.}
+Además de los centros de pausa~$D_p$ leídos del archivo de instancia, el
+modelo (Capítulo~\ref{cap:modelo}) emplea un conjunto de parámetros de
+calibración fijos para todos los experimentos reportados en este trabajo. Las
+tres ventanas de compatibilidad temporal comparten el mismo dominio:
+\[
+  [\nu_1,\ell_1] = [\nu_2,\ell_2] = [\nu_3,\ell_3] = [0, 60]\ \text{min};
+\]
+los tiempos pre/posoperacionales toman los valores base
+\[
+  (\hat{P}_1^{(a)},\hat{P}_1^{(b)},\hat{P}_2,\hat{P}_3^{(a)},\hat{P}_3^{(b)})
+  = (15,15,30,10,15)\ \text{min},
+\]
+y las cotas de las ventanas en torno a las pausas para descanso quedan en
+\[
+  (D_1^{-},D_1^{+},D_3^{-},D_3^{+}) = (55,425,535,905)\ \text{min}.
+\]
+Con estos valores, los tiempos objetivo de término del modelo quedan en
+$D_{\mathrm{1jor}}=D_2-\hat{P}_3^{(a)}=470$~min para rutas de una jornada y
+$D_{\mathrm{2jor}}=D_4-\hat{P}_3^{(b)}=945$~min para rutas de dos jornadas.
+
+%=============================================================
+\subsection{Construcción del grafo}
+\label{sec:grafo}
+
+A partir de los datos de cada instancia se construye el \emph{multigrafo de
+compatibilidad temporal} sobre el que se formula el modelo MILP.
+Esta estructura, definida formalmente en la Sección~\ref{sec:multigrafo},
+codifica todas las secuencias de viajes que un mismo vehículo puede encadenar a
+lo largo de su ruta de servicio.
+El módulo \texttt{grafo.py} del proyecto genera el grafo como un
+\texttt{MultiDiGraph} (\texttt{networkx}) a partir de los objetos
+\texttt{Viaje} y \texttt{Deposito} producidos por \texttt{instancia.py}.
+
+\paragraph{Nodos.}
+El conjunto de nodos es $N \cup \{s_k, t_k : k \in K\}$: un nodo por cada
+viaje~$i \in N$ y, por cada depósito~$k \in K$, una \emph{fuente}~$s_k$ y un
+\emph{sumidero}~$t_k$ que representan la salida y el retorno al terminal.
+Así, una ruta de servicio es un camino $s_k \rightsquigarrow t_k$ que
+atraviesa los viajes que cubre.
+
+\paragraph{Tiempo muerto y arcos.}
+Para un par ordenado de viajes $(i,j)$ se define el \emph{tiempo muerto}
+$\tau_{ij} := a_j - b_i$, es decir, los minutos entre el fin de~$i$ y el inicio
+de~$j$.
+El par es \emph{encadenable} solo si $\tau_{ij}\ge 0$ (no se solapan) y el tiempo
+muerto cabe en alguna ventana de compatibilidad $[\nu_l,\ell_l]$.
+Los arcos se agrupan en cinco tipos:
+%
+\begin{itemize}\setlength\itemsep{2pt}
+  \item \textbf{$A_0$ (inicio de ruta):} $s_k \!\to\! j$ para todo viaje~$j$
+        y depósito~$k$; representa el despacho del vehículo desde el terminal.
+  \item \textbf{$A_1$ (conexión directa):} $i \!\to\! j$ sin pausa intermedia,
+        con $\nu_1 \le \tau_{ij} \le \ell_1$.
+  \item \textbf{$A_2$ (pausa para descanso):} $i \!\to\! j$ intercalando una pausa para descanso,
+        con $\nu_2 \le \tau_{ij} \le \ell_2$.
+  \item \textbf{$A_3$ (pausa de relevo):} $i \!\to\! j$ intercalando el relevo,
+        con $\nu_3 \le \tau_{ij} \le \ell_3$.
+  \item \textbf{$A_4$ (fin de ruta):} $i \!\to\! t_k$ para todo viaje~$i$ y
+        depósito~$k$; representa el retorno al terminal.
+\end{itemize}
+%
+Los arcos $A_0$ y $A_4$ existen siempre (uno por viaje y depósito) y tienen
+costo nulo; los arcos $A_1$, $A_2$ y $A_3$ solo se crean cuando el tiempo
+muerto satisface la ventana correspondiente, y llevan asociado el costo
+$c(\tau_{ij},l)$ de la función de penalización del modelo.
+La Figura~\ref{fig:digrafo_ej} ilustra esta construcción sobre un ejemplo
+mínimo de un depósito y tres viajes.
+
+% ---- Multigrafo de compatibilidad temporal (ejemplo 1 depósito, 3 viajes) ----
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >=Stealth, scale=0.88,
+  depot/.style={
+    circle, draw=black!70, thick, fill=gray!12,
+    minimum size=1.1cm, font=\small\bfseries, align=center
+  },
+  trip/.style={
+    rectangle, draw=black!70, thick, fill=white,
+    minimum width=2.6cm, minimum height=1.0cm,
+    align=center, font=\small\bfseries
+  },
+  lbl/.style={font=\tiny, inner sep=1.5pt}
+]
+
+% ================================================================
+% NODOS
+% ================================================================
+\node[depot] (sk) at (-2.2, 0) {$s_0$};
+\node[trip]  (i1) at ( 1.8, 0)
+  {$i_1$\\[-1pt]\tiny 06:00\,--\,07:00};
+\node[trip]  (i2) at ( 6.0, 0)
+  {$i_2$\\[-1pt]\tiny 07:10\,--\,08:30};
+\node[trip]  (i3) at (10.2, 0)
+  {$i_3$\\[-1pt]\tiny 09:00\,--\,10:30};
+\node[depot] (tk) at (13.8, 0) {$t_0$};
+
+% ================================================================
+% A_0: s_0 → cada viaje  (inicio de ruta)
+% ================================================================
+\draw[->, colorA0, thick]
+  (sk) to[bend left=28]
+  node[above, lbl, colorA0, pos=0.45] {$A_0$} (i1.north west);
+
+\draw[->, colorA0, thick]
+  (sk) to[bend left=40]
+  node[above, lbl, colorA0, pos=0.5] {$A_0$} (i2.north west);
+
+\draw[->, colorA0, thick]
+  (sk) to[bend right=22]
+  node[below, lbl, colorA0, pos=0.4] {$A_0$} (i3.south west);
+
+% ================================================================
+% A_1, A_2, A_3 paralelos: i1 → i2  (τ_{12} = 10 min)
+% ================================================================
+% A_1 — conexión directa (curva arriba)
+\draw[->, colorA1, thick]
+  (i1.north east) to[bend left=28]
+  node[above, lbl, colorA1, align=center]
+    {$A_1$\\[-1pt]\tiny $\tau=10$} (i2.north west);
+
+% A_2 — pausa para descanso (recto por el centro)
+\draw[->, colorA2, thick]
+  (i1.east) to[out=5, in=175]
+  node[below, lbl, colorA2, align=center, pos=0.5]
+    {$A_2$\\[-1pt]\tiny $\tau=10$} (i2.west);
+
+% A_3 — relevo (curva abajo)
+\draw[->, colorA3, thick]
+  (i1.south east) to[bend right=28]
+  node[below, lbl, colorA3, align=center]
+    {$A_3$\\[-1pt]\tiny $\tau=10$} (i2.south west);
+
+% ================================================================
+% A_1, A_2, A_3 paralelos: i2 → i3  (τ_{23} = 30 min)
+% ================================================================
+\draw[->, colorA1, thick]
+  (i2.north east) to[bend left=22]
+  node[above, lbl, colorA1, align=center]
+    {$A_1$\\[-1pt]\tiny $\tau=30$} (i3.north west);
+
+\draw[->, colorA2, thick]
+  (i2.east) to[out=5, in=175]
+  node[below, lbl, colorA2, align=center, pos=0.5]
+    {$A_2$\\[-1pt]\tiny $\tau=30$} (i3.west);
+
+\draw[->, colorA3, thick]
+  (i2.south east) to[bend right=22]
+  node[below, lbl, colorA3, align=center]
+    {$A_3$\\[-1pt]\tiny $\tau=30$} (i3.south west);
+
+% ================================================================
+% Sin arco i1 → i3  (τ_{13} = 120 > 60 = ℓ_l)
+% ================================================================
+\draw[gray!35, dashed, thin, ->]
+  (i1.north) to[bend left=50]
+  node[above, font=\tiny, gray!55, align=center, pos=0.5]
+    {$\tau_{13}=120>\ell_l$\\[-1pt]sin arco}
+  (i3.north);
+
+% ================================================================
+% A_4: cada viaje → t_0  (fin de ruta)
+% ================================================================
+\draw[->, colorA4, thick]
+  (i1.south east) to[bend right=30]
+  node[below, lbl, colorA4, pos=0.35] {$A_4$} (tk.south west);
+
+\draw[->, colorA4, thick]
+  (i2.south east) to[bend right=15]
+  node[below, lbl, colorA4, pos=0.5] {$A_4$} (tk.west);
+
+\draw[->, colorA4, thick]
+  (i3.east) to[out=0, in=170]
+  node[above, lbl, colorA4, pos=0.6] {$A_4$} (tk.west);
+
+% ================================================================
+% LEYENDA  (esquina inferior izquierda)
+% ================================================================
+\begin{scope}[xshift=-2.2cm, yshift=-2.8cm]
+  \node[anchor=west, font=\footnotesize\bfseries] at (0, 0) {Leyenda:};
+  \foreach \col/\lbl/\desc [count=\i] in {
+    colorA0/{$A_0$}/{inicio de ruta\; ($s_k \to j$)},
+    colorA1/{$A_1$}/{conexión directa\; ($\nu_1 \le \tau \le \ell_1$)},
+    colorA2/{$A_2$}/{pausa para descanso\; ($\nu_2 \le \tau \le \ell_2$)},
+    colorA3/{$A_3$}/{pausa de relevo\; ($\nu_3 \le \tau \le \ell_3$)},
+    colorA4/{$A_4$}/{fin de ruta\;  ($i \to t_k$)}
+  }{
+    \draw[\col, ->, thick]
+      (0, {-0.55*\i}) -- ++(0.7, 0)
+      node[right, font=\footnotesize, black]
+        {\lbl\; --- \desc};
+  }
+\end{scope}
+
+\end{tikzpicture}
+
+\caption{Multigrafo de compatibilidad temporal (ejemplo con 1 depósito y 3 viajes).
+  Los arcos $A_0$ (negro) conectan la fuente $s_k$ del depósito con los viajes;
+  $A_4$ (naranja) conectan los viajes con el sumidero $t_k$.
+  Para cada par $(i,j)$ con $\nu_l \le \tau_{ij} \le \ell_l$
+  se crean hasta 3 arcos paralelos ($A_1$, $A_2$, $A_3$).
+  El par $(i_1, i_3)$ no tiene arco porque $\tau_{13}=120>\ell_l=60$.}
+\label{fig:digrafo_ej}
+\end{figure}
+
+\paragraph{Algoritmo de construcción.}
+El procedimiento recorre los $|N|^2$ pares ordenados de viajes; para cada par
+con $0 \le \tau_{ij} \le \tau_{\max}$ determina los tipos de arco admisibles y
+replica el arco para cada uno de los $|K|$ depósitos (el modelo asigna cada
+ruta de servicio a un depósito, por lo que un mismo par compatible genera un arco por
+depósito).
+Su complejidad es $\mathcal{O}(|N|^2\,|K|)$, lo que explica el crecimiento
+cuadrático del tamaño del grafo con el número de viajes.
+Como en todas las instancias activas las tres ventanas comparten el mismo
+dominio $[\nu_l,\ell_l]=[0,60]$~min, \emph{todo} par con
+$\tau_{ij}\in[0,60]$ genera simultáneamente los tres tipos $A_1$, $A_2$ y $A_3$;
+en consecuencia $|A_1|=|A_2|=|A_3|$ en cada instancia.
+
+\paragraph{Tamaño del grafo por instancia.}
+El Cuadro~\ref{tab:arcos_grafo} reporta el número de arcos de cada tipo generados
+para las instancias del conjunto.
+Puesto que $|A_0|=|A_4|=|N|\cdot|K|$ y $|A_1|=|A_2|=|A_3|$, el total es
+$|A| = 2\,|N|\,|K| + 3\,|A_1|$.
+El tamaño crece desde $187$~arcos en C4\_mini\_mini hasta más de $3.7\times10^{5}$
+en C1\_C2, un salto de tres órdenes de magnitud que anticipa la brecha de
+tratabilidad observada en las secciones de resultados.
+
+\begin{table}[H]
+\centering
+\caption{Tamaño del multigrafo de compatibilidad temporal por instancia.
+  $|A_0|=|A_4|=|N|\cdot|K|$ (inicio/fin de ruta);
+  $|A_1|=|A_2|=|A_3|$ por compartir la ventana $[0,60]$~min;
+  $|A|$: total de arcos.}
+\label{tab:arcos_grafo}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l r r r r r@{}}
+\toprule
+Inst. & $|N|$ & $|K|$ & $|A_0|=|A_4|$ & $|A_1|=|A_2|=|A_3|$ & $|A|$ \\
+\midrule
+C4\_mini\_mini & 20  & 1 & 20    & 49      & 187      \\
+C4\_mini       & 35  & 1 & 35    & 98      & 364      \\
+C4             & 50  & 1 & 50    & 168     & 604      \\
+C6             & 60  & 1 & 60    & 235     & 825      \\
+C4\_C6         & 110 & 1 & 110   & 804     & 2\,632   \\
+C1\_C2     & 848 & 3 & 2\,544 & 123\,192 & 374\,664 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Dos observaciones cierran la construcción.
+(1)~La densidad de arcos de compatibilidad refleja la geometría temporal de
+cada línea: C6, con viajes cortos y homogéneos, produce más pares encadenables
+por viaje que C4, cuyos viajes largos ($\approx115$~min) dejan menos
+oportunidades de conexión dentro de la ventana de 60~min.
+(2)~En C1\_C2 el factor $|K|=3$ triplica los arcos de despacho y retorno y,
+sobre todo, la explosión de pares compatibles entre 848~viajes lleva el grafo a
+$\approx3.7\times10^{5}$~arcos, magnitud que —junto con la conservación de
+flujo inter-depósito— determina el costo computacional dominante del modelo.
+La Figura~\ref{fig:grafo_escalabilidad} grafica $|A|$ frente a $|N|$ en
+escala log-log: el crecimiento cercano a una línea recta es consistente con
+la complejidad $\mathcal{O}(|N|^2\,|K|)$ citada arriba.
+
+% ---- Tamaño del grafo |A| vs. número de viajes |N| (log-log) ----
+\begin{figure}[H]
+\centering
+%
+% Datos: tab:arcos_grafo. Generado por
+% src/graficos_capitulo4_tikz.py::generar_grafo_escalabilidad.
+%
+\input{../analisis/rutas/tikz/grafo_escalabilidad.tex}
+\caption{Tamaño del multigrafo de compatibilidad ($|A|$) frente al número de
+  viajes ($|N|$), escala log-log.}
+\label{fig:grafo_escalabilidad}
+\end{figure}
+
+%=============================================================
+\subsection{Calibración del parámetro $\alpha$}
+\label{sec:alpha}
+
+El parámetro $\alpha$ es un coeficiente de la \emph{función objetivo} del
+modelo —no del solver—: pondera la penalización aplicada a cada viaje que
+queda sin cubrir. Su valor fija el compromiso entre cobertura de viajes y costo
+de las penalizaciones de ventana, por lo que conviene calibrarlo adecuadamente
+antes de iniciar los experimentos de optimización.
+Un valor demasiado bajo permite que la optimización deje viajes sin cubrir para
+reducir las penalizaciones de ventana; uno demasiado alto sesga excesivamente
+los coeficientes del modelo y puede dificultar la convergencia numérica.
+Para fijarlo se evaluaron cuatro valores de $\alpha$ sobre la instancia~C4
+(50~viajes), manteniendo constantes las condiciones de resolución
+(estrategia de búsqueda \texttt{MIPFocus}$=3$, denotada mf3, y 2~h de
+\textit{branch-and-cut} puro).
+
+\begin{table}[H]
+\centering
+\caption{Efecto del parámetro $\alpha$ en C4 con mf3, B\&C 2~h.
+  El objetivo incluye tanto el costo operativo como las penalizaciones.}
+\label{tab:alpha}
+{\footnotesize\setlength{\tabcolsep}{5pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}r r r r r@{}}
+\toprule
+$\alpha$ & Incumbente & Cota dual & Gap & Sin cubrir \\
+\midrule
+$1{,}000$  & $41{,}269$ & $39{,}011$ & $5.5\%$  & $30$ \\
+$5{,}000$  & $68{,}498$ & $55{,}389$ & $19.1\%$ & $2$  \\
+$10{,}000$ & $70{,}065$ & $58{,}777$ & $16.1\%$ & $0$  \\
+$\mathbf{50{,}000}$ & $\mathbf{70{,}065}$ & $\mathbf{60{,}037}$
+           & $\mathbf{14.3\%}$ & $\mathbf{0}$ \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+Con $\alpha=1{,}000$ el solver deja 30~viajes sin cubrir: la penalización por
+no cubrir un viaje es demasiado pequeña en comparación con las otras
+penalizaciones que controlan la estructura de las rutas.
+Con $\alpha=5{,}000$ quedan 2~viajes sin cubrir.
+A partir de $\alpha=10{,}000$ se alcanza cobertura completa (0~viajes sin
+cubrir) con el mismo incumbente de $70{,}065$; el valor $\alpha=50{,}000$
+produce una cota ligeramente superior ($60{,}037$ frente a $58{,}777$) y se
+adopta como estándar para todos los experimentos posteriores.
+El objetivo de $70{,}065$ para $\alpha \ge 10{,}000$ refleja que la mayor
+parte del costo proviene de las penalizaciones por término anticipado ($\varepsilon$),
+no de viajes no cubiertos.
+El propio valor $\alpha=50{,}000$ representa por sí solo más del 70\,\% de
+ese objetivo ($50{,}000/70{,}065 \approx 71\%$), lo que puede interpretarse
+como un margen de seguridad: dejar un solo viaje sin cubrir costaría más que
+casi cualquier otra combinación de penalizaciones del modelo, por lo que
+ninguna solución óptima debería sacrificar cobertura para reducir otras
+penalizaciones en el resto de las instancias de la tesis.
+El Cuadro~\ref{tab:alpha} resume el trade-off: el gap no decrece
+monótonamente con $\alpha$, mientras que los viajes sin cubrir caen a 0 a
+partir de $\alpha=10{,}000$.
+
+El Cuadro~\ref{tab:alpha_detalle} reporta las métricas completas por
+experimento de la calibración de $\alpha$.
+
+\begin{table}[H]
+\centering
+\caption{Detalle por experimento de la calibración de $\alpha$
+  (C4, mf3, 2~h B\&C puro). Todos terminan por límite de tiempo (TL).}
+\label{tab:alpha_detalle}
+{\tiny\setlength{\tabcolsep}{3pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l l r r r r r r r r r r@{}}
+\toprule
+Exp & Inst. & Config &
+$|\mathrm{vars}|$ & $|\mathrm{constrs}|$ &
+$z^*$ & $\underline{z}$ & $z_{LP}$ &
+$t$ (s) & gap & nodos & sin~cub. & veh. \\
+\midrule
+E03 & C4 & $\alpha{=}1\text{k}$  & 2{,}354 & 4{,}754 & 41{,}269  & 39{,}011 & 4{,}035  & 7{,}200 & 5.5\%  & 5{,}902{,}461 & 30 & 4 \\
+E04 & C4 & $\alpha{=}5\text{k}$  & 2{,}354 & 4{,}754 & 68{,}498  & 55{,}389 & 13{,}777 & 7{,}200 & 19.1\% & 2{,}922{,}704 & 2  & 9 \\
+E05 & C4 & $\alpha{=}10\text{k}$ & 2{,}354 & 4{,}754 & 70{,}065  & 58{,}777 & 20{,}630 & 7{,}200 & 16.1\% & 2{,}858{,}963 & 0  & 10 \\
+E06 & C4 & $\alpha{=}50\text{k}$ & 2{,}354 & 4{,}754 & 70{,}065  & 60{,}037 & 35{,}314 & 7{,}200 & 14.3\% & 3{,}929{,}112 & 0  & 10 \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+%=============================================================
+\section{Experimentos computacionales}
+\label{sec:resultados}
+
+Esta sección reporta los resultados de optimización del modelo MILP para las
+instancias de prueba.
+Todos los experimentos se ejecutan con penalización de cobertura $\alpha=50{,}000$,
+parámetros de ventana de arco $\ell_1{=}\ell_2{=}\ell_3{=}60$~min,
+10~hilos de cómputo, semilla~0 y tolerancia de gap $\varepsilon=0.01\%$,
+salvo indicación contraria.
+Ninguna corrida sobre las instancias grandes alcanza la optimalidad probada:
+todos los experimentos concluyen por límite de tiempo~(TL).
+Las instancias reducidas C4\_mini y C4\_mini\_mini sí se resuelven a
+optimalidad probada en segundos o minutos (Sección~\ref{sec:mipfocus}).
+La Sección~\ref{sec:calibracion} documenta el proceso de calibración que llevó a
+estos parámetros estándar, y las Secciones~\ref{sec:bc} y~\ref{sec:norel} presentan
+los resultados con los parámetros ya calibrados.
+
+El Cuadro~\ref{tab:grafo} resume la dimensión del modelo para cada instancia.
+Se reportan, para cada instancia, el número de variables, el número de
+restricciones y el valor de la cota de la relajación lineal (cota LP).
+Dado que el grafo de compatibilidad depende únicamente de la instancia y de los
+parámetros de ventana~$\ell$, el número de variables y restricciones es idéntico
+para todas las configuraciones de solver sobre la misma instancia; la cota LP
+raíz también lo es, ya que Gurobi resuelve la relajación lineal del nodo raíz
+antes de aplicar cortes o iniciar el branching, con independencia de
+\texttt{MIPFocus}/\texttt{Cuts} (verificado en los logs de las seis
+configuraciones de calibración, Cuadro~\ref{tab:mini}).
+
+\begin{table}[H]
+\centering
+\caption{Dimensión del modelo MILP y cota de la relajación LP en el nodo raíz,
+  por instancia ($\ell_1{=}\ell_2{=}\ell_3{=}60$~min, $\alpha=50{,}000$).}
+\label{tab:grafo}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l r r r@{}}
+\toprule
+Instancia   & $|\mathrm{vars}|$ & $|\mathrm{constrs}|$ & Cota $z_{LP}$ raíz \\
+\midrule
+C4\_mini\_mini & 887      & 1{,}648        & 4{,}370               \\
+C4\_mini       & 1{,}589  & 3{,}054        & 21{,}981              \\
+C4          & 2{,}354    & 4{,}754        & 35{,}314              \\
+C6          & 2{,}925    & 6{,}172        & 611                   \\
+C4\_C6      & 6{,}482    & 16{,}538       & 1{,}545               \\
+C1\_C2  & 404{,}344  & 1{,}777{,}268  & 5{,}705               \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\noindent
+{\footnotesize
+Nota: para las seis instancias, $z_{LP}$ es la relajación lineal pura del
+nodo raíz (línea \texttt{Root relaxation} del log de Gurobi, previa a la
+generación de cortes). Para C4\_mini y C4\_mini\_mini se verificó que este
+valor es idéntico en las seis configuraciones de calibración probadas
+(mf0/mf1/mf2/mf3/cuts2/cuts3, Cuadro~\ref{tab:mini}), confirmando que la
+cota LP raíz no depende de los parámetros del solver.}
+
+%=============================================================
+\subsection{Calibración de parámetros del solver}
+\label{sec:calibracion}
+
+Esta sección documenta el proceso de calibración de los parámetros del solver
+Gurobi para el modelo MD-VSP con pausas laborales.
+Se identificaron tres parámetros críticos: la estrategia de búsqueda
+(\texttt{MIPFocus}), que se calibra a continuación; la penalización por viaje
+no cubierto~($\alpha$, cuya calibración se documenta en la
+Sección~\ref{sec:alpha}); y el algoritmo y presupuesto de cómputo
+(B\&C vs.\ heurística NoRel; Secciones~\ref{sec:bc} y~\ref{sec:norel}).
+Los experimentos se realizaron sobre cuatro instancias de prueba (C4: 50~viajes;
+C6: 60~viajes; C4\_C6: 110~viajes; C1\_C2: 848~viajes) con un límite de
+tiempo de 2~h salvo indicación contraria.
+
+\medskip
+\label{sec:mipfocus}%
+El primer parámetro es la \textbf{estrategia de búsqueda}
+(\texttt{MIPFocus}).
+Gurobi expone el parámetro \texttt{MIPFocus} $\in \{0,1,2,3\}$ que orienta el
+árbol de B\&C hacia distintos objetivos: encontrar soluciones factibles~(1),
+balance default~(0), probar optimalidad~(2), o mejorar la cota dual~(3).
+El otro parámetro calibrado, \texttt{Cuts}, controla la cantidad de planos
+cortantes generados en la resolución de los nodos del árbol de B\&C: admite
+valores enteros entre $-1$ y $3$, donde $-1$ (el valor por defecto) indica
+que la cantidad de cortes se ajusta dinámicamente por el solver, $0$
+desactiva la generación de cortes, y $1$, $2$ y $3$ indican una generación
+de cortes ligera, agresiva o muy agresiva, respectivamente.
+Adicionalmente se evaluaron configuraciones con cortes agresivos
+(\texttt{Cuts}$=2$ y $=3$) manteniendo el balance default.
+Se realizaron experimentos de 2~h de B\&C puro con $\alpha=50{,}000$ y
+$m_{h_3}=200$ para garantizar cobertura completa.
+La métrica principal empleada para evaluar los resultados de los
+experimentos es la brecha de optimalidad (\emph{gap}) al alcanzar el límite
+de tiempo, definida formalmente por
+$\text{gap} = (\text{obj} - \text{bound})/\text{obj}$.
+
+\begin{table}[H]
+\centering
+\caption{Gap al límite de tiempo (2~h B\&C puro, $\alpha=50{,}000$) según
+  configuración de solver. Instancia C1\_C2 omitida: todas las
+  configuraciones producen gap $\approx100\%$ con B\&C puro.}
+\label{tab:mipfocus}
+{\footnotesize\setlength{\tabcolsep}{5pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l c r r r r@{}}
+\toprule
+Configuración & \texttt{MIPFocus} & \texttt{Cuts} & C4 & C6 & C4\_C6 \\
+\midrule
+mf0 & 0 & $-1$ & $17.6\%$ & $52.2\%$ & $30.2\%$ \\
+mf1 & 1 & $-1$ & $32.4\%$ & $54.8\%$ & $33.4\%$ \\
+mf2 & 2 & $-1$ & $18.0\%$ & $52.5\%$ & $30.6\%$ \\
+\textbf{mf3} & \textbf{3} & $\mathbf{-1}$ & $\mathbf{14.3\%}$ & $\mathbf{48.8\%}$ & $\mathbf{30.2\%}$ \\
+\addlinespace[3pt]
+cuts2 & 0 & $2$ & $16.0\%$ & $52.3\%$ & $30.3\%$ \\
+cuts3 & 0 & $3$ & $15.8\%$ & $50.5\%$ & $30.5\%$ \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+La configuración \textbf{mf3} (\texttt{MIPFocus}$=3$) obtiene el menor gap en
+C4~($14.3\%$) y C6~($48.8\%$), y empata con mf0 en C4\_C6~($30.2\%$).
+Es importante destacar que mf3 orienta el árbol B\&C hacia la mejora de la
+cota dual en detrimento de la calidad del incumbente: para C4, mf1 encuentra
+un incumbente de $55{,}348$ frente a los $70{,}065$ de mf3, pero su cota queda
+en solo $37{,}425$ (gap del $32.4\%$), mientras que mf3 certifica una cota de
+$60{,}037$.
+La configuración mf3 se adopta como estándar para los experimentos
+siguientes por ofrecer la mayor capacidad de certificación de calidad.
+
+La Figura~\ref{fig:mipfocus_gap} compara las seis configuraciones en las
+tres instancias: mf3 (barras azules más bajas) domina en C4 y C6, y empata
+con mf0 en C4\_C6.
+
+% ---- Gap MIPFocus/Cuts por instancia ----
+\begin{figure}[H]
+\centering
+%
+% Datos: tab:mipfocus. Generado por
+% src/graficos_capitulo4_tikz.py::generar_mipfocus_gap.
+%
+\input{../analisis/rutas/tikz/mipfocus_gap.tex}
+\caption{Gap al límite de tiempo (2~h B\&C puro, $\alpha=50{,}000$) por
+  configuración de solver e instancia.}
+\label{fig:mipfocus_gap}
+\end{figure}
+
+El Cuadro~\ref{tab:mipfocus_detalle} detalla las métricas completas por
+experimento de esta calibración, incluyendo la instancia C1\_C2 (omitida
+en el Cuadro~\ref{tab:mipfocus} por su gap $\approx100\%$).
+
+\begin{table}[H]
+\centering
+\caption{Detalle por experimento de la calibración MIPFocus/Cuts
+  (2~h B\&C puro, $\alpha=50{,}000$). Todos terminan por límite de tiempo (TL).}
+\label{tab:mipfocus_detalle}
+{\tiny\setlength{\tabcolsep}{3pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l l r r r r r r r r r r@{}}
+\toprule
+Exp & Inst. & Config &
+$|\mathrm{vars}|$ & $|\mathrm{constrs}|$ &
+$z^*$ & $\underline{z}$ & $z_{LP}$ &
+$t$ (s) & gap & nodos & sin~cub. & veh. \\
+\midrule
+E09 & C4       & mf0 & 2{,}354 & 4{,}754   & 70{,}065   & 57{,}740  & 35{,}314 & 7{,}200  & 17.6\% & 4{,}120{,}335   & 0   & 10 \\
+E10 & C6       & mf0 & 2{,}925 & 6{,}172   & 12{,}658   & 6{,}056   & 611      & 7{,}200  & 52.2\% & 2{,}781{,}264   & 0   & 5  \\
+E11 & C4\_C6   & mf0 & 6{,}482 & 16{,}538  & 74{,}331   & 51{,}865  & 1{,}545  & 7{,}200  & 30.2\% & 565{,}425       & 0   & 15 \\
+E12 & C1\_C2 & mf0 & 404{,}344 & 1{,}777{,}268 & 40{,}434{,}980 & 5{,}705 & 5{,}705 & 7{,}200 & $\approx$100\% & 1 & 808 & 3 \\
+\addlinespace[2pt]
+E07 & C4       & mf1 & 3{,}014 & 7{,}834   & 55{,}348   & 37{,}425  & 6{,}504  & 7{,}200  & 32.4\% & 17{,}008{,}662  & 0   & 10 \\
+E13 & C6       & mf1 & 2{,}925 & 6{,}172   & 12{,}658   & 5{,}717   & 611      & 7{,}200  & 54.8\% & 5{,}843{,}546   & 0   & 5  \\
+E08 & C4\_C6   & mf1 & 9{,}674 & 31{,}434  & 58{,}651   & 39{,}048  & 1{,}543  & 7{,}200  & 33.4\% & 577{,}764       & 0   & 15 \\
+\addlinespace[2pt]
+E14 & C4       & mf2 & 2{,}354 & 4{,}754   & 70{,}065   & 57{,}453  & 35{,}314 & 7{,}200  & 18.0\% & 7{,}411{,}115   & 0   & 10 \\
+E15 & C6       & mf2 & 2{,}925 & 6{,}172   & 12{,}658   & 6{,}015   & 611      & 7{,}200  & 52.5\% & 4{,}563{,}962   & 0   & 5  \\
+E16 & C4\_C6   & mf2 & 6{,}482 & 16{,}538  & 74{,}715   & 51{,}838  & 1{,}545  & 7{,}200  & 30.6\% & 494{,}510       & 0   & 15 \\
+E17 & C1\_C2 & mf2 & 404{,}344 & 1{,}777{,}268 & 41{,}417{,}540 & 5{,}705 & 5{,}705 & 7{,}200 & $\approx$100\% & 1 & 828 & 2 \\
+\addlinespace[2pt]
+E06 & C4       & mf3 & 2{,}354 & 4{,}754   & 70{,}065   & 60{,}037  & 35{,}314 & 7{,}200  & 14.3\% & 3{,}929{,}112   & 0   & 10 \\
+E18 & C6       & mf3 & 2{,}925 & 6{,}172   & 12{,}658   & 6{,}487   & 611      & 7{,}200  & 48.8\% & 1{,}593{,}387   & 0   & 5  \\
+E19 & C4\_C6   & mf3 & 6{,}482 & 16{,}538  & 74{,}325   & 51{,}906  & 1{,}545  & 7{,}200  & 30.2\% & 236{,}371       & 0   & 15 \\
+E20 & C1\_C2 & mf3 & 404{,}344 & 1{,}777{,}268 & 39{,}643{,}400 & 5{,}705 & 5{,}705 & 7{,}200 & $\approx$100\% & 1 & 792 & 4 \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+\medskip
+La misma batería de seis configuraciones se aplicó a dos instancias reducidas
+obtenidas por submuestreo de los viajes de C4 ---C4\_mini (35~viajes) y
+C4\_mini\_mini (20~viajes), ambas intra-depósito sobre el terminal Quitumbe---,
+con el fin de acotar el umbral de tratabilidad del modelo.
+A diferencia de las instancias grandes, ambas se resuelven a \emph{optimalidad
+probada} (gap $\le 0.01\%$) en segundos o minutos, lo que confirma que el gap
+$\approx100\%$ de C1\_C2 y los gaps residuales de C4/C6/C4\_C6 son una
+limitación de \emph{escala} del esquema B\&C, y no un defecto estructural de la
+formulación.
+El Cuadro~\ref{tab:mini} reporta el detalle por experimento.
+
+\begin{table}[H]
+\centering
+\caption{Resultados en las instancias reducidas C4\_mini y C4\_mini\_mini con las
+  mismas seis configuraciones de calibración (2~h de límite, $\alpha=50{,}000$).
+  Todas alcanzan optimalidad antes del límite (status \textsc{óptimo}) con
+  0~viajes sin cubrir.
+  $z^*$: óptimo; $\underline{z}$: cota dual al cierre; $z_{LP}$: cota raíz.}
+\label{tab:mini}
+{\tiny\setlength{\tabcolsep}{3pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l l r r r r r r r@{}}
+\toprule
+Exp & Inst. & Config & $z^*$ & $\underline{z}$ & gap & $t$ (s) & nodos & $z_{LP}$ & veh. \\
+\midrule
+E21 & C4\_mini & mf0   & 56{,}465 & 56{,}465 & 0\,\%       & 46.9  & 56{,}809      & 21{,}981 & 7 \\
+E22 & C4\_mini & mf1   & 56{,}465 & 56{,}465 & 0\,\%       & 321.7 & 1{,}364{,}601 & 21{,}981 & 7 \\
+E23 & C4\_mini & mf2   & 56{,}465 & 56{,}465 & 0\,\%       & 63.6  & 120{,}631     & 21{,}981 & 7 \\
+E24 & C4\_mini & mf3   & 56{,}465 & 56{,}460 & $\le 0.01\%$ & 58.4  & 38{,}233      & 21{,}981 & 7 \\
+E25 & C4\_mini & cuts2 & 56{,}465 & 56{,}465 & 0\,\%       & 94.7  & 192{,}178     & 21{,}981 & 7 \\
+E26 & C4\_mini & cuts3 & 56{,}465 & 56{,}465 & 0\,\%       & 66.0  & 89{,}040      & 21{,}981 & 7 \\
+\addlinespace[3pt]
+E27 & C4\_mini\_mini & mf0   & 35{,}309 & 35{,}309 & 0\,\%       & 6.5  & 15{,}273 & 4{,}370 & 5 \\
+E28 & C4\_mini\_mini & mf1   & 35{,}309 & 35{,}309 & 0\,\%       & 10.5 & 50{,}754 & 4{,}370 & 5 \\
+E29 & C4\_mini\_mini & mf2   & 35{,}309 & 35{,}309 & 0\,\%       & 6.5  & 15{,}702 & 4{,}370 & 5 \\
+E30 & C4\_mini\_mini & mf3   & 35{,}309 & 35{,}306 & $\le 0.01\%$ & 14.5 & 9{,}005  & 4{,}370 & 5 \\
+E31 & C4\_mini\_mini & cuts2 & 35{,}309 & 35{,}309 & 0\,\%       & 6.0  & 13{,}173 & 4{,}370 & 5 \\
+E32 & C4\_mini\_mini & cuts3 & 35{,}309 & 35{,}309 & 0\,\%       & 9.3  & 13{,}668 & 4{,}370 & 5 \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+El óptimo de C4\_mini es $56{,}465$ (7~vehículos) y el de C4\_mini\_mini es
+$35{,}309$ (5~vehículos), en ambos casos con cobertura total.
+La columna $z_{LP}$ es idéntica en las seis configuraciones de cada
+instancia ($21{,}981$ en C4\_mini; $4{,}370$ en C4\_mini\_mini): es la
+evidencia directa de que la relajación LP del nodo raíz no depende de
+\texttt{MIPFocus}/\texttt{Cuts}, ya que Gurobi la resuelve antes de aplicar
+cualquier corte.
+El efecto de la configuración se traslada del gap (nulo) al \emph{esfuerzo de
+cómputo}: en C4\_mini, mf1 es el config más lento ($321.7$~s explorando
+$1.36$~M de nodos), mientras que mf0 cierra en $46.9$~s; mf3, coherente con su
+orientación a la cota dual, es el que explora menos nodos ($38{,}233$),
+en línea con su comportamiento sobre las instancias grandes.
+C4\_mini\_mini se resuelve en menos de $15$~s con cualquier configuración.
+Estos resultados validan la corrección de la formulación y sitúan su
+aplicabilidad, para el cómputo de soluciones óptimas, en el rango de entre 30
+y 40 viajes.
+La Figura~\ref{fig:mini_tiempos} muestra el tiempo de cómputo (escala
+logarítmica) de las seis configuraciones en ambas instancias reducidas.
+
+% ---- Tiempo de cómputo por configuración en instancias mini ----
+\begin{figure}[H]
+\centering
+%
+% Datos: tab:mini. Generado por src/graficos_capitulo4_tikz.py::generar_mini_tiempos.
+%
+\input{../analisis/rutas/tikz/mini_tiempos.tex}
+\caption{Tiempo de cómputo hasta optimalidad probada (escala logarítmica)
+  por configuración, en C4\_mini y C4\_mini\_mini.}
+\label{fig:mini_tiempos}
+\end{figure}
+
+%=============================================================
+\subsection{Algoritmo B\&C (mf3, $\alpha=50{,}000$)}
+\label{sec:bc}
+
+Con los parámetros calibrados (mf3, $\alpha=50{,}000$), se evalúa el
+rendimiento del algoritmo de \textit{branch-and-cut} (B\&C) puro
+implementado en el solver Gurobi, bajo dos escenarios para el tiempo
+límite: 2~h (experimentos E06, E18, E19 y E20) y 5~h (experimentos E33, E35, E36 y E34).
+El objetivo es cuantificar el retorno marginal de extender el tiempo de
+cómputo de 2~h a 5~h y caracterizar la dificultad relativa de cada instancia.
+El Cuadro~\ref{tab:bc} presenta los resultados completos.
+
+\begin{table}[H]
+\centering
+\caption{Resultados B\&C puro con mf3, $\alpha=50{,}000$ (configuraciones 2~h y 5~h).
+  $z^*$: incumbente al terminar; $\underline{z}$: mejor cota inferior;
+  $z_{LP}$: cota LP en el nodo raíz;
+  TL\,=\,límite de tiempo alcanzado en todos los casos.}
+\label{tab:bc}
+{\tiny\setlength{\tabcolsep}{3pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l l r r r r r r r r r r@{}}
+\toprule
+Exp & Inst. & Config &
+$|\mathrm{vars}|$ & $|\mathrm{constrs}|$ &
+$z^*$ & $\underline{z}$ & $z_{LP}$ &
+$t$ (s) & gap & nodos & sin~cub. & veh. \\
+\midrule
+E06 & C4       & B\&C 2~h & 2{,}354 & 4{,}754   & 70{,}065   & 60{,}037  & 35{,}314 & 7{,}200  & 14.3\% & 3{,}929{,}112   & 0   & 10 \\
+E33 & C4       & B\&C 5~h & 2{,}354 & 4{,}754   & 70{,}065   & 61{,}248  & 35{,}314 & 18{,}000 & 12.6\% & 8{,}851{,}855   & 0   & 10 \\
+\addlinespace[3pt]
+E18 & C6       & B\&C 2~h & 2{,}925 & 6{,}172   & 12{,}658   & 6{,}487   & 611      & 7{,}200  & 48.8\% & 1{,}593{,}387   & 0   & 5  \\
+E35 & C6       & B\&C 5~h & 2{,}925 & 6{,}172   & 12{,}658   & 6{,}792   & 611      & 18{,}000 & 46.3\% & 3{,}159{,}572   & 0   & 5  \\
+\addlinespace[3pt]
+E19 & C4\_C6   & B\&C 2~h & 6{,}482 & 16{,}538  & 74{,}325   & 51{,}906  & 1{,}545  & 7{,}200  & 30.2\% & 236{,}371       & 0   & 15 \\
+E36 & C4\_C6   & B\&C 5~h & 6{,}482 & 16{,}538  & 74{,}325   & 51{,}919  & 1{,}545  & 18{,}000 & 30.1\% & 446{,}354       & 0   & 15 \\
+\addlinespace[3pt]
+E20 & C1\_C2 & B\&C 2~h & 404{,}344 & 1{,}777{,}268 & 39{,}643{,}400 & 5{,}705 & 5{,}705 & 7{,}200  & $\approx$100\% & 1 & 792 & 4 \\
+E34 & C1\_C2 & B\&C 5~h & 404{,}344 & 1{,}777{,}268 & 39{,}599{,}055 & 5{,}705 & 5{,}705 & 18{,}000 & $\approx$100\% & 1 & 791 & 4 \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+Para C4, el gap cae de $14.3\%$ a $12.6\%$ al aumentar el límite de tiempo de
+2 a 5 horas ($-1.7$~pp),
+con la incumbente invariante en $70{,}065$.
+El número de nodos explorados crece en un factor de~$2.3\times$
+($3.9\text{M} \to 8.9\text{M}$), pero el avance en la cota dual es modesto:
+la cota LP raíz ($35{,}314$) representa ya cerca del 50\,\% de la
+incumbente, una relajación comparativamente ajustada; lo que limita el
+cierre del gap es la densidad del árbol de B\&C, no la calidad de la cota
+raíz.
+
+Entre las tres instancias tratables por B\&C puro (C4, C6 y C4\_C6), C6
+exhibe el gap más alto ($\approx\!47$--$49\%$) con cobertura total
+(0 viajes sin cubrir), pese a no ser la más grande de las tres: con
+$2{,}925$~variables es apenas mayor que C4 ($2{,}354$) y muy inferior a
+C4\_C6 ($6{,}482$).
+La cota LP raíz de C6 ($611$) es solo un 4.8\,\% de la incumbente
+($12{,}658$) —un orden de magnitud menor que la relación equivalente en C4
+($\approx$50\,\%)—, lo que revela una relajación LP especialmente débil para
+esta instancia: la estructura de duraciones uniformes genera columnas
+fraccionales que los cortes de Gurobi no logran cerrar eficientemente.
+El número de nodos explorados en 5~h ($3.2$~M) es similar al de C4 en 2~h
+($3.9$~M), lo que indica que el solver gasta más tiempo por nodo en C6.
+
+C4\_C6 muestra el gap más estable --la menor mejoría en el gap al extender
+el tiempo de cómputo--: $30.2\%$ en 2~h frente a $30.1\%$ en 5~h
+($-0.1$~pp), con la misma incumbente y casi idéntica cota dual.
+El número de nodos explorados es notablemente menor que en C4 y C6
+($236{,}371$ en 2~h), lo que refleja que el solver gasta mucho más tiempo por
+nodo en la instancia más grande.
+
+C1\_C2 resulta intratable para el algoritmo de B\&C puro del solver: en ambas corridas el solver
+explora únicamente 1~nodo, sin completar la primera ramificación.
+La brecha entre la incumbente ($\approx39.6\text{M}$) y la cota LP raíz
+($5{,}705$) supera cuatro órdenes de magnitud.
+
+La Figura~\ref{fig:bc_2h_5h} compara visualmente el gap de 2~h frente a 5~h
+en las tres instancias tratables (C1\_C2 se omite por su gap
+$\approx100\%$ en ambas corridas): la mejora es marginal y decrece
+con el tamaño de la instancia.
+
+% ---- Gap B&C 2h vs. 5h por instancia ----
+\begin{figure}[H]
+\centering
+%
+% Datos: tab:bc. Generado por src/graficos_capitulo4_tikz.py::generar_bc_2h_5h.
+%
+\input{../analisis/rutas/tikz/bc_2h_5h.tex}
+\caption{Gap al límite de tiempo con B\&C puro, 2~h frente a 5~h, por
+  instancia (mf3, $\alpha=50{,}000$).}
+\label{fig:bc_2h_5h}
+\end{figure}
+
+%=============================================================
+\subsection{Heurística NoRel (mf3, $\alpha=50{,}000$)}
+\label{sec:norel}
+
+La heurística NoRel (\texttt{NoRelHeurTime}) es una metaheurística de
+búsqueda local que forma parte de las últimas versiones del solver Gurobi;
+esta ejecuta una fase de pre-ramificación orientada a mejorar la solución
+antes de iniciar la exploración del árbol B\&C.
+Con los parámetros determinados en la fase de calibración (mf3,
+$\alpha=50{,}000$) se evalúan tres configuraciones: la configuración~C asigna
+un tiempo límite de dos horas, repartidas en 90~min NoRel + 30~min B\&C
+(experimentos E37, E42, E44 y E38); la configuración~D emplea cinco horas, repartidas
+en 240~min NoRel + 60~min B\&C (experimentos E39, E43, E45 y E40); además se realizó
+un único experimento con 8.25~horas de tiempo límite, repartidas en 450~min
+NoRel + 45~min B\&C, solo para C1\_C2 (experimento~E41).
+Para C4, C6 y C4\_C6 la métrica principal es el gap al cierre; para
+C1\_C2, dado que el gap es $\approx100\%$ en todos los casos, se reporta el
+número de viajes sin cubrir.
+
+El Cuadro~\ref{tab:norel_gap} contrasta el gap del algoritmo B\&C puro con el
+de NoRel en las instancias de depósito único, y el Cuadro~\ref{tab:norel} detalla
+todos los experimentos.
+
+\begin{table}[H]
+\centering
+\caption{NoRel + B\&C con mf3, $\alpha=50{,}000$: gap al cierre para C4, C6
+  y C4\_C6. La columna ``B\&C~2h'' corresponde a los resultados del
+  Cuadro~\ref{tab:bc} como referencia.}
+\label{tab:norel_gap}
+{\small\setlength{\tabcolsep}{7pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l r r r@{}}
+\toprule
+Instancia & B\&C 2~h & NoRel 90+30 & NoRel 240+60 \\
+\midrule
+C4     & $\mathbf{14.3\%}$ & $14.8\%$ & $14.5\%$ \\
+C6     & $\mathbf{48.8\%}$ & $52.3\%$ & $50.9\%$ \\
+C4\_C6 & $30.2\%$ & $29.7\%$ & $\mathbf{29.6\%}$ \\
+\bottomrule
+\end{tabular*}}
+
+\smallskip
+{\footnotesize
+Nota: la instancia C1\_C2 se omite en este cuadro porque su gap es
+$\approx100\%$ en todas las configuraciones —la cota dual permanece en el valor de
+la raíz—, por lo que la métrica de gap no distingue entre ellas. Para esa instancia
+el efecto de NoRel se cuantifica mediante el número de viajes sin cubrir en el
+Cuadro~\ref{tab:norel}.}
+\end{table}
+
+La Figura~\ref{fig:norel_gap_comparativo} muestra el mismo contraste de forma
+gráfica: en C4 y C6, las barras NoRel superan a B\&C~2h (peor gap); en
+C4\_C6, la barra NoRel~240+60 es la más baja de las tres.
+
+% ---- Gap B&C vs. NoRel-C vs. NoRel-D por instancia ----
+\begin{figure}[H]
+\centering
+%
+% Datos: tab:norel_gap. Generado por
+% src/graficos_capitulo4_tikz.py::generar_norel_gap_comparativo.
+%
+\input{../analisis/rutas/tikz/norel_gap_comparativo.tex}
+\caption{Gap al cierre: B\&C~2h frente a NoRel~90+30 (conf.~C) y
+  NoRel~240+60 (conf.~D), por instancia.}
+\label{fig:norel_gap_comparativo}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Resultados con heurística NoRel (mf3, $\alpha=50{,}000$).
+  Conf.~C: 90~min NoRel + 30~min B\&C; Conf.~D: 240~min NoRel + 60~min B\&C;
+  para C1\_C2 se incluye además la corrida extendida de 450~min NoRel + 45~min B\&C.
+  $z_{LP}$: cota LP en el nodo raíz.
+  Todos los experimentos terminan por límite de tiempo (TL).}
+\label{tab:norel}
+{\tiny\setlength{\tabcolsep}{3pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l l r r r r r r r r r r@{}}
+\toprule
+Exp & Inst. & Config &
+$|\mathrm{vars}|$ & $|\mathrm{constrs}|$ &
+$z^*$ & $\underline{z}$ & $z_{LP}$ &
+$t$ (s) & gap & nodos & sin~cub. & veh. \\
+\midrule
+E37 & C4       & C: NoRel 90+30  & 2{,}354 & 4{,}754  & 70{,}065        & 59{,}668 & 35{,}314 & 7{,}200  & 14.8\%         & 1{,}023{,}827 & 0   & 10 \\
+E39 & C4       & D: NoRel 240+60 & 2{,}354 & 4{,}754  & 70{,}065        & 59{,}891 & 35{,}314 & 18{,}000 & 14.5\%         & 1{,}130{,}730 & 0   & 10 \\
+\addlinespace[3pt]
+E42 & C6       & C: NoRel 90+30  & 2{,}925 & 6{,}172  & 12{,}658        & 6{,}043  & 611      & 7{,}200  & 52.3\%         & 346{,}077     & 0   & 5  \\
+E43 & C6       & D: NoRel 240+60 & 2{,}925 & 6{,}172  & 12{,}658        & 6{,}214  & 611      & 18{,}921 & 50.9\%         & 613{,}798     & 0   & 5  \\
+\addlinespace[3pt]
+E44 & C4\_C6   & C: NoRel 90+30  & 6{,}482 & 16{,}538 & 73{,}792        & 51{,}886 & 1{,}545  & 7{,}200  & 29.7\%         & 28{,}547      & 0   & 15 \\
+E45 & C4\_C6   & D: NoRel 240+60 & 6{,}482 & 16{,}538 & 73{,}735        & 51{,}901 & 1{,}545  & 18{,}000 & 29.6\%         & 118{,}202     & 0   & 15 \\
+\addlinespace[3pt]
+E38 & C1\_C2 & C: NoRel 90+30  & 404{,}344 & 1{,}777{,}268 & 10{,}744{,}973 & 5{,}705 & 5{,}705 & 7{,}200  & $\approx$100\% & 1 & 209 & 40 \\
+E40 & C1\_C2 & D: NoRel 240+60 & 404{,}344 & 1{,}777{,}268 & 3{,}855{,}510  & 5{,}705 & 5{,}705 & 18{,}000 & $\approx$100\% & 1 & 74  & 51 \\
+E41 & C1\_C2 & NoRel 450+45    & 404{,}344 & 1{,}777{,}268 & 2{,}652{,}510  & 5{,}705 & 5{,}705 & 29{,}700 & $\approx$100\% & 1 & 51  & 52 \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+Para C4 y~C6, la heurística NoRel no mejora ---incluso \emph{perjudica}--- el
+gap respecto al algoritmo B\&C puro con igual límite de tiempo: la cota de C4 en
+conf.~C ($59{,}668$) es inferior a la de B\&C~2~h ($60{,}037$), y el gap empeora
+de $14.3\%$ a $14.8\%$.
+La explicación es que \texttt{MIPFocus}$=3$ orienta el B\&C a mejorar la cota
+dual, pero durante la fase NoRel no se generan cortes ni se avanza en el árbol,
+de modo que el tiempo heurístico reduce el tiempo disponible para explorar
+el árbol de B\&C y, por ende, mejorar la cota de certificación:
+C4~conf.~C alcanza solo $1.0$~M nodos, frente a $3.9$~M en B\&C~2~h.
+
+C4\_C6 muestra un beneficio claro, aunque marginal, de NoRel: conf.~D obtiene una incumbente
+de $73{,}735$ frente a $74{,}325$ de B\&C~2~h ($-0.8\%$) con cobertura
+total, sugiriendo que para instancias medianas la búsqueda local de NoRel
+podría producir mejores soluciones factibles, encontrando asignaciones de
+vehículos más eficientes.
+
+El beneficio más notable de NoRel se observa en C1\_C2, donde es la
+\emph{única} estrategia que produce soluciones operativas: el B\&C puro explora
+un único nodo y deja $\sim\!792$~viajes sin cubrir, mientras que la
+configuración~C reduce ese número a~209, la~D a~74, y la corrida extendida de
+450~min a~51 (cubriendo $\approx94\%$ de los 848~viajes).
+La tasa de mejora se desacelera con el tiempo (583~viajes menos en los primeros
+90~min, 135 adicionales en los siguientes 150~min, y solo 23 en los siguientes
+210~min), lo que sugiere que la heurística agota la mayor parte de su espacio de
+búsqueda local hacia las 4~h de cómputo, para instancias de este tamaño. La
+Figura~\ref{fig:norel_timeline}
+ilustra esta curva de rendimientos decrecientes.
+
+% ---- NoRel en C1_C2: viajes sin cubrir vs. tiempo de NoRel ----
+\begin{figure}[H]
+\centering
+%
+% Datos: tab:norel (E20/E38/E40/E41, columna "sin cub.") y prosa arriba.
+% Generado por src/graficos_capitulo4_tikz.py::generar_norel_timeline.
+%
+\input{../analisis/rutas/tikz/norel_timeline.tex}
+\caption{Viajes sin cubrir en C1\_C2 en función del tiempo de NoRel
+  (el punto en $0$~min corresponde a B\&C puro, E20). Las anotaciones
+  indican el número de nuevos viajes cubiertos en cada tramo.}
+\label{fig:norel_timeline}
+\end{figure}
+
+%=============================================================
+\subsection{Warm start desde la operación real (mf3, $\alpha=50{,}000$)}
+\label{sec:ws-real}
+
+Los experimentos anteriores parten siempre de un solver ``en frío'', sin
+solución inicial. Este último bloque evalúa el efecto de inyectar como
+\emph{warm start} (atributo \texttt{Start} de Gurobi) una solución
+construida desde la operación real de la EPMTPQ, con un objetivo doble:
+verificar que la práctica operativa vigente es una solución factible del
+modelo —una validación empírica de la formulación— y medir si ese
+incumbente inicial acelera la búsqueda respecto del arranque en frío.
+
+Para C4, C6 y C4\_C6 la solución inyectada es la asignación diaria real:
+el cuadro de operación de la empresa identifica cada vehículo mediante un
+código de operación, y la secuencia de viajes de cada código se traduce
+directamente en una ruta del multigrafo, calculando las variables de estado
+$(T_i, P_i)$ por programación dinámica sobre los arcos disponibles. Para
+C1\_C2 la asignación literal no es representable en el grafo estándar:
+la operación real de esos circuitos incluye descansos de mediodía de hasta
+134~min, que exceden la ventana máxima $\ell=60$~min y, por tanto, no
+existen como arcos. En su lugar se inyecta una solución inicial construida
+a partir de los mismos datos de la operación real, encadenando los viajes
+por compatibilidad temporal dentro del grafo; la semilla resultante cubre
+602 de los 848 viajes.
+
+Se evaluó la alternativa de ampliar la ventana temporal
+($\ell_1=\ell_2=\ell_3=150$~min, experimento E53) para que la asignación
+literal fuera representable en el grafo, lo que permite inyectar 649 de los
+848 viajes de la operación real (frente a 602/848 de la solución
+construida) con un objetivo semilla más bajo ($10\,885\,445$ frente a
+$13\,384\,400$). Sin embargo, ampliar la ventana no solo habilita el relevo
+real: también agranda los arcos $A_1$ y $A_2$, más que duplicando el modelo
+($893\,152$~variables y $4\,058\,372$~restricciones, frente a $404\,344$ y
+$1\,777\,268$ con $\ell=60$) y debilitando la cota LP raíz ($2\,680$ frente
+a $5\,705$). Bajo el mismo presupuesto de 2~h, el resultado final fue peor
+pese al mejor punto de partida: $2\,245\,934$ con 34~viajes sin cubrir,
+frente a $1\,402\,258$ con 21~sin cubrir de la solución construida con
+$\ell=60$ (Cuadro~\ref{tab:ws-real}). Por esa razón se mantiene aquí la
+ventana estándar del capítulo, aunque implique construir la solución
+inicial en vez de inyectar la asignación real literal.
+
+En las cuatro instancias el warm start carga de forma limpia
+(\texttt{Loaded user MIP start}), con objetivos iniciales de 151\,266 (C4),
+123\,370 (C6), 274\,636 (C4\_C6) y 13\,384\,400 (C1\_C2; el valor alto
+refleja la penalización $\alpha$ de los 246 viajes que la semilla no
+cubre). La carga requiere un ajuste previo: la operación real contiene más
+rutas de una jornada que el tope por defecto del modelo
+($N_{\text{1-jor}}=2$), por lo que \texttt{max\_jornadas\_cortas} se eleva
+a 10 en C4 y C4\_C6 y a 4 en C1\_C2 —sin ese ajuste Gurobi rechaza la
+solución inicial, como se observó en las primeras corridas de C4 y
+C4\_C6—. Para que la comparación sea limpia, cada brazo con warm start se
+contrasta con un \emph{control} sin warm start ejecutado con exactamente la
+misma configuración (mismo grafo $\ell=60$, mismo
+\texttt{max\_jornadas\_cortas}, misma semilla aleatoria y mismo presupuesto
+NoRel~90 + B\&C~30, 2~h) — para C6 ese control coincide exactamente con la
+configuración~C del Cuadro~\ref{tab:norel}. El Cuadro~\ref{tab:ws-real}
+resume los cuatro pares.
+
+\begin{table}[H]
+\centering
+\caption{Warm start desde la operación real frente a control pareado
+  (NoRel 90+30, mf3, $\alpha=50{,}000$, 2~h). ``Obj.\ semilla'' es el valor
+  del incumbente inyectado; ``s.c.''\ = viajes sin cubrir al cierre.}
+\label{tab:ws-real}
+{\footnotesize\setlength{\tabcolsep}{4pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l r r r r r@{}}
+\toprule
+ & & \multicolumn{2}{c}{Warm start} & \multicolumn{2}{c}{Control} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6}
+Instancia & Obj.\ semilla & Obj.\ final & s.c. & Obj.\ final & s.c. \\
+\midrule
+C4        & 151\,266     & 49\,506  & 0  & 49\,512  & 0 \\
+C6        & 123\,370     & 12\,658  & 0  & 12\,658  & 0 \\
+C4\_C6    & 274\,636     & 57\,249  & 0  & 57\,074  & 0 \\
+C1\_C2 & 13\,384\,400 & $\mathbf{1\,402\,258}$ & $\mathbf{21}$
+           & 5\,424\,310 & 105 \\
+\bottomrule
+\end{tabular*}}
+
+\smallskip
+{\footnotesize
+Nota: pares de experimentos E46/E50 (C4, \texttt{max\_jornadas\_cortas}=10),
+E47/E42 (C6, valor por defecto), E48/E51 (C4\_C6, =10) y E49/E52
+(C1\_C2, =4). Una corrida por celda, semilla~0.}
+\end{table}
+
+La lectura se divide en dos regímenes. En las instancias de un solo
+depósito el efecto del warm start es nulo o marginal: C6 termina en el
+mismo objetivo con y sin semilla (12\,658), y las diferencias de C4
+($-6$ puntos) y C4\_C6 ($+175$) están dentro del ruido determinístico ya
+observado entre corridas de la misma configuración. Este resultado es
+coherente con el diagnóstico del capítulo: en estas instancias el solver
+alcanza cobertura total y buenos incumbentes por sí solo en los primeros
+minutos, y el factor que impide certificar optimalidad es la debilidad de
+la relajación lineal (Cuadro~\ref{tab:grafo}), sobre la cual el
+incumbente inicial no tiene efecto alguno.
+
+En C1\_C2, en cambio, el warm start es decisivo. El gap es
+$\approx100\%$ en ambos brazos —la cota dual permanece en la raíz—, por lo
+que la métrica relevante para comparar no es el gap sino el número de
+viajes sin cubrir: caen de 105 a 21 al cierre (una reducción del 80\%) y el
+objetivo pasa de 5\,424\,310 a 1\,402\,258. La explicación es simétrica al
+caso anterior:
+en la instancia grande el cuello de botella sí es el incumbente —el
+arranque en frío obliga a NoRel a construir cobertura desde cero, tarea en
+la que consume la mayor parte del tiempo de cálculo disponible
+(Sección~\ref{sec:norel})—,
+de modo que partir de una semilla con 602 viajes ya cubiertos le permite
+dedicar las 2~h a refinar y completar la solución en lugar de
+construirla.
+
+Más allá del efecto sobre el solver, la carga limpia de la operación real
+en las cuatro instancias constituye una validación de la formulación: el
+espacio factible del modelo contiene la práctica operativa vigente de la
+empresa. Este resultado enlaza con la integración por construcción
+discutida en la Sección~\ref{sec:mt-vcsp}: así como toda ruta del modelo se
+descompone en turnos legales de conductores, las rutas de servicio reales —que por
+definición cumplen la normativa laboral— se representan como rutas
+factibles del multigrafo.
+
+%=============================================================
+\subsection{Análisis de resultados}
+\label{sec:analisis}
+
+Las secciones anteriores comparan configuraciones del solver (calibración,
+B\&C, NoRel, warm start) mediante métricas agregadas: gap, cobertura, tiempo. En esta sección
+se analiza la \emph{estructura interna} de las soluciones que esas
+configuraciones producen: cómo se distribuye el tiempo muerto en los arcos de
+conexión directa ($A_1$) y de pausa (pausa para descanso $A_2$, relevo $A_3$;
+Capítulo~\ref{cap:modelo}, Sección~\ref{sec:multigrafo}), qué tan largas
+resultan las rutas de una y de dos jornadas frente a los objetivos $D_{\mathrm{1jor}}$/$D_{\mathrm{2jor}}$
+(Sección~\ref{sec:jornadascortas}), y qué cobertura final se alcanza. El
+análisis usa las cinco corridas re-ejecutadas con exportación de rutas
+(\texttt{save\_routes: true}): \textbf{E54}~(C4),
+\textbf{E55}~(C6), \textbf{E56}~(C4\_C6) y, para C1\_C2,
+\textbf{E01} como caso representativo ($91.0\%$ de cobertura) contrastado con
+\textbf{E57}, la misma familia de configuración con menor presupuesto de
+tiempo ($77.4\%$ de cobertura, caso degenerado). Las métricas se calculan con
+\texttt{src/analisis\_rutas.py}, que cruza las rutas exportadas con los
+horarios de cada instancia y con la función de costo de arco $c_{ijl}$
+(Sección~\ref{sec:multigrafo}).
+
+%------------------------------------------------------------
+\subsubsection{Espera en conexión directa (arcos $A_1$)}
+
+El costo $\operatorname{penViajes}(\tau)$ de un arco $A_1$ es nulo en la banda
+$\tau\in[5,10]$~min y crece a ambos lados (Sección~\ref{sec:multigrafo}). El
+Cuadro~\ref{tab:tau_a1} resume la distribución de $\tau$ efectivamente usada
+por el solver en las soluciones encontradas, en los arcos $A_1$ para las
+cuatro instancias: $n(A_1)$ es el
+número de arcos de ese tipo presentes en la solución; $\tau$ mín/máx acotan
+el rango observado; $\bar\tau$ y $\tilde\tau$ son la media y la mediana; y la
+última columna reporta el porcentaje de arcos cuyo $\tau$ cae dentro de la
+banda ideal (misma notación de $n$, $\tau$ mín/máx, $\bar\tau$ y $\tilde\tau$
+en el Cuadro~\ref{tab:tau_a2}; esa última columna no aplica ahí porque
+$A_2$ tiene un punto ideal, no una banda, y reaparece en el
+Cuadro~\ref{tab:tau_a3}).
+
+\begin{table}[H]
+\centering
+\caption{Distribución del tiempo muerto $\tau$ en arcos $A_1$ (conexión
+  directa) usados en la solución de cada instancia.}
+\label{tab:tau_a1}
+{\footnotesize\setlength{\tabcolsep}{5pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l r r r r r r@{}}
+\toprule
+Exp. & Instancia & $n(A_1)$ & $\tau$ mín & $\tau$ máx & $\bar\tau$ & $\tilde\tau$ & \% en $[5,10]$ \\
+\midrule
+E54 & C4        & 14  & 1 & 38 & 10.5 & 8 & $50.0\%$ \\
+E55 & C6        & 41  & 2 & 14 & 7.5  & 8 & $\mathbf{73.2\%}$ \\
+E56 & C4\_C6    & 54  & 1 & 14 & 7.7  & 8 & $74.1\%$ \\
+E01 & C1\_C2 & 567 & 1 & 55 & 8.4  & 6 & $50.8\%$ \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+En C6 y C4\_C6 alrededor de tres cuartas partes de las conexiones directas
+caen en la banda ideal ($73.2\%$ y $74.1\%$), mientras que en C4 y
+C1\_C2 la proporción baja a la mitad ($50.0\%$ y $50.8\%$), con colas más
+largas ($\tau$ máx de 38 y 55~min). La mediana ($\tilde\tau=8$ en tres de las
+cuatro instancias) sí queda dentro de la banda ideal en todos los casos, lo
+que indica que el comportamiento típico del solver privilegia la conexión
+ágil; los valores atípicos de cola larga aparecen cuando conectar dos viajes
+específicos con espera mínima obligaría a dejar sin cubrir otro viaje, y el
+peso relativo de $\alpha=50{,}000$ (Sección~\ref{sec:alpha}) hace que evitar
+esa pérdida de cobertura sea preferible a mantener el $\tau$ ideal.
+
+%------------------------------------------------------------
+\subsubsection{Pausas: pausa para descanso ($A_2$) y relevo ($A_3$)}
+
+La pausa para descanso ($A_2$) tiene un único punto ideal $\tau=30$~min
+($\operatorname{penDescanso}$ cuadrático a ambos lados), mientras que el
+relevo ($A_3$) tiene una banda ideal $\tau\in[15,25]$~min
+($\operatorname{costo\_A3}$ lineal fuera de rango). Los Cuadros~\ref{tab:tau_a2}
+y~\ref{tab:tau_a3} resumen ambas distribuciones.
+
+\begin{table}[H]
+\centering
+\caption{Distribución de $\tau$ en arcos $A_2$ (pausa para descanso). El ideal es el
+  punto $\tau=30$; el costo crece cuadráticamente para $\tau<30$ y linealmente
+  para $\tau>30$.}
+\label{tab:tau_a2}
+{\footnotesize\setlength{\tabcolsep}{5pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l r r r r r@{}}
+\toprule
+Exp. & Instancia & $n(A_2)$ & $\tau$ mín & $\tau$ máx & $\bar\tau$ & $\tilde\tau$ \\
+\midrule
+E54 & C4        & 18 & 3  & 57 & 26.3 & 17.5 \\
+E55 & C6        & 9  & 8  & 56 & 34.0 & 32.0 \\
+E56 & C4\_C6    & 28 & 26 & 60 & 43.1 & 41.0 \\
+E01 & C1\_C2 & 96 & 2  & 60 & 24.8 & 23.5 \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Distribución de $\tau$ en arcos $A_3$ (relevo). El ideal es la banda
+  $\tau\in[15,25]$~min.}
+\label{tab:tau_a3}
+{\footnotesize\setlength{\tabcolsep}{5pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l r r r r r r@{}}
+\toprule
+Exp. & Instancia & $n(A_3)$ & $\tau$ mín & $\tau$ máx & $\bar\tau$ & $\tilde\tau$ & \% en $[15,25]$ \\
+\midrule
+E54 & C4        & 8  & 5  & 50 & 39.1 & 48.0 & $12.5\%$ \\
+E55 & C6        & 4  & 8  & 44 & 21.5 & 17.0 & $25.0\%$ \\
+E56 & C4\_C6    & 13 & 15 & 60 & 34.8 & 32.0 & $\mathbf{38.5\%}$ \\
+E01 & C1\_C2 & 47 & 1  & 60 & 23.5 & 17.0 & $19.1\%$ \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+Ninguna instancia alcanza más de un $6.3\%$ de arcos $A_2$ con $\tau$
+exactamente igual a 30, frente a $12.5$--$38.5\%$ de arcos $A_3$ dentro de su
+banda ideal: la razón es mecánica, no estructural. El ideal de $A_2$ es un
+único punto, un evento de medida casi nula frente a los tiempos muertos reales
+del grafo; el de $A_3$ es una banda de 10~min, con probabilidad de acierto
+mucho mayor. Descomponiendo la pausa para descanso según la etapa en la que
+ocurre --- antes del relevo ($A_2$ etapa $0\!\to\!1$) o después ($A_2$ etapa
+$2\!\to\!3$) --- no se observa un patrón sistemático (Cuadro~\ref{tab:tau_a2_relevo}):
+en C4 la primera pausa es notablemente más larga que la segunda, en C6 y
+C4\_C6 ocurre lo inverso, y en C1\_C2 ambos son similares. El solver no
+privilegia sistemáticamente una de las dos pausas; la duración de cada una
+depende de la disponibilidad de viajes compatibles en esa franja horaria
+específica del grafo.
+
+\begin{table}[H]
+\centering
+\caption{Duración media $\bar\tau$ de la pausa para descanso ($A_2$) antes y
+  después del relevo, por instancia.}
+\label{tab:tau_a2_relevo}
+{\small\setlength{\tabcolsep}{7pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l r r@{}}
+\toprule
+Instancia & $\bar\tau$ antes del relevo (min) & $\bar\tau$ después del relevo (min) \\
+\midrule
+C4         & 36.1 & 14.0 \\
+C6         & 32.0 & 36.5 \\
+C4\_C6     & 41.3 & 45.3 \\
+C1\_C2 & 25.8 & 23.8 \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+La Figura~\ref{fig:hist_tau} muestra la distribución completa de $\tau$
+detrás de los Cuadros~\ref{tab:tau_a1}--\ref{tab:tau_a3}: la escala del eje
+$y$ (conteo de arcos) es independiente en cada panel, ya que el número total
+de arcos difiere en un orden de magnitud entre instancias.
+
+% ---- Histogramas de tau por tipo de arco (2x2 por instancia) ----
+\begin{figure}[H]
+\centering
+%
+% Datos: analisis/rutas/detalle_arcos.csv (E150/E151/E152/E154).
+% Bins de 5 min (0-60); escala de conteo (eje y) independiente por panel.
+% Generado por src/graficos_analisis_tikz.py::generar_histogramas_tau.
+%
+\input{../analisis/rutas/tikz/histogramas_tau.tex}
+\caption{Distribución de $\tau$ en los arcos $A_1$/$A_2$/$A_3$ usados en la
+  solución de cada instancia (bins de 5~min). El eje $y$ (conteo) no está a
+  la misma escala entre paneles.}
+\label{fig:hist_tau}
+\end{figure}
+
+La Figura~\ref{fig:box_a2} visualiza el contraste antes/después del relevo
+discutido arriba: en C4 las cajas apenas se superponen (mediana de
+$44$ frente a $12.5$~min), mientras que en C4\_C6 y C1\_C2 ambas cajas
+ocupan un rango casi idéntico (medianas de 38 y 44~min en C4\_C6; 20 y
+18~min en C1\_C2, con rangos intercuartílicos solapados casi por
+completo).
+C6 es un caso intermedio: aunque ambas medianas coinciden en 32~min, el
+break \emph{antes} del relevo tiene un rango intercuartílico mucho más
+amplio (11--53~min) que el de \emph{después} (30.5--38~min), que se
+concentra en un tramo angosto dentro del primero —las cajas se superponen,
+pero no son comparables en dispersión.
+
+% ---- Boxplot pareado A2_pre vs. A2_post ----
+\begin{figure}[H]
+\centering
+%
+% Datos: analisis/rutas/detalle_arcos.csv, tipo=A2, por subtipo e instancia.
+% Cuartiles calculados con pandas .quantile(0.25/0.5/0.75).
+% Generado por src/graficos_analisis_tikz.py::generar_boxplot_a2.
+%
+\input{../analisis/rutas/tikz/boxplot_a2.tex}
+\caption{Distribución de $\tau$ en arcos $A_2$ (pausa para descanso), separada por
+  subtipo: antes del relevo (etapa $0\to1$) y después (etapa $2\to3$). Caja:
+  rango intercuartílico; línea interior: mediana; bigotes: mínimo y máximo.
+  La línea discontinua marca el ideal $\tau^*=30$.}
+\label{fig:box_a2}
+\end{figure}
+
+%------------------------------------------------------------
+\subsubsection{Duración de las rutas de servicio: una vs. dos jornadas}
+
+Con los parámetros por defecto usados en E54, E55, E56, E57 y E01 ($P_{3a}=10$,
+$P_{3b}=15$~min, sin overrides en \texttt{config\_resuelta.json}), los
+valores objetivo para la duración de las rutas son
+$D_{\mathrm{1jor}} = D_2 - P_{3a} = 480 - 10 = 470$~min (ruta de una jornada) y
+$D_{\mathrm{2jor}} = D_4 - P_{3b} = 960 - 15 = 945$~min (ruta de dos jornadas)
+(Sección~\ref{sec:jornadascortas}, \eqref{eq:early_short}--\eqref{eq:early_long}).
+El Cuadro~\ref{tab:jornadas} clasifica cada ruta según la etapa en la que
+retorna al depósito ($P=1$: corta; $P=3$: larga) y reporta la duración real de
+reloj promedio junto con el número de rutas que activan la penalización de término
+anticipado ($\varepsilon_{i7}>0$ para cortas, $\varepsilon_{i8}>0$ para
+largas).
+
+\begin{table}[H]
+\centering
+\caption{Clasificación de rutas de servicio por longitud
+  ($D_{\mathrm{1jor}}=470$, $D_{\mathrm{2jor}}=945$~min) y activación de la penalización por
+  término anticipado.}
+\label{tab:jornadas}
+{\footnotesize\setlength{\tabcolsep}{4pt}%
+\begin{tabular}{l l r r r r r r r}
+\toprule
+Exp. & Instancia & Rutas & Cortas & Largas & $\overline{\text{dur.}}$ corta & $\overline{\text{dur.}}$ larga & Pen.~corta & Pen.~larga \\
+ & & & & & (min) & (min) & ($w_7$) & ($w_8$) \\
+\midrule
+E54 & C4         & 10 & 2 & 8  & 530.0 & 739.5 & 0 & $\mathbf{8/8}$ \\
+E55 & C6         & 5  & 1 & 4  & 496.0 & 868.8 & 0 & $\mathbf{4/4}$ \\
+E56 & C4\_C6     & 15 & 2 & 13 & 484.5 & 801.8 & 1 & $\mathbf{13/13}$ \\
+E57 & C1\_C2 & 41 & 2 & 39 & 574.5 & 963.8 & 0 & $3/39$ \\
+E01 & C1\_C2 & 50 & 2 & 48 & 513.5 & 947.7 & 0 & $6/48$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+El contraste es marcado: en C4, C6 y C4\_C6, \textbf{el 100\% de las rutas
+largas} activa la penalización por término anticipado (margen medio de
+220.5, 91.2 y 158.2~min respectivamente por debajo de $D_{\mathrm{2jor}}$), mientras que
+en C1\_C2 solo lo hace una minoría ($3/39$ en E57, $6/48$ en E01), con
+duración media de ruta larga ($947.7$--$963.8$~min) prácticamente igual al
+horizonte $D_4=960$. La explicación es de oferta de viajes: en las instancias
+pequeñas de un solo depósito, el conjunto de viajes disponibles hacia el final
+del día es limitado y ninguna ruta larga logra encadenar suficientes tramos
+para acercarse a las 16~h nominales; en C1\_C2, con 848~viajes repartidos
+en tres depósitos, hay suficiente densidad de viajes tardíos para que casi
+toda ruta larga se extienda hasta el horizonte completo (y varias lo superan,
+con margen negativo).
+Estas rutas con margen negativo no quedan sin penalizar: al exceder
+$D_{\mathrm{2jor}} = D_4 - P_3^{(b)}$ disparan la penalización de la ventana
+suave de la etapa~3 (última restricción de \eqref{eq:ventanas},
+$\varepsilon_{i6}$), distinta de la penalización por término anticipado
+($\varepsilon_{i7}$/$\varepsilon_{i8}$) discutida arriba.
+De las 77~rutas largas con margen negativo (36 en E57, 41 en E01), el
+100\,\% activa $\varepsilon_{i6}>0$, con una magnitud media de 48.5~min en
+E57 y 36.3~min en E01 (máximo de 116~min) —exactamente el exceso sobre
+$D_{\mathrm{2jor}}$ en cada caso—.
+Las rutas de una jornada, en cambio, casi nunca activan la
+penalización ($\varepsilon_{i7}=0$ en 4 de 5 corridas); sin embargo, esto no se
+debe a que $D_{\mathrm{1jor}}=470$~min sea una meta poco exigente, sino al
+tamaño de muestra: cada instancia genera solo entre 1 y 2 rutas de una jornada
+(columna «Cortas» del Cuadro~\ref{tab:jornadas}), insuficiente para observar
+valores estadísticamente significativos. La única corrida con activación es
+E56 (C4\_C6), donde 1 de sus 2 rutas cortas —el 50\,\%— sí supera
+$D_{\mathrm{1jor}}$, una tasa muy superior a la de las rutas largas en las
+instancias pequeñas.
+
+La Figura~\ref{fig:scatter_margen} muestra el margen de las 122~rutas de las
+cinco corridas: cada punto es una ruta, coloreada por tipo de ruta; la
+línea discontinua en margen$=0$ separa las rutas que exceden su objetivo
+(izquierda) de las que activan la penalización por término anticipado
+(derecha).
+
+% ---- Scatter de margen (D_1jor/D_2jor - T_final) por ruta ----
+\begin{figure}[H]
+\centering
+%
+% Datos: analisis/rutas/detalle_rutas.csv (las 122 rutas de E150-E154).
+% x = margen_D_min; y = fila categórica por experimento (jitter vertical).
+% Generado por src/graficos_analisis_tikz.py::generar_scatter_margen.
+%
+\input{../analisis/rutas/tikz/scatter_margen.tex}
+\caption{Margen respecto al objetivo de cierre ($D_{\mathrm{1jor}}$ para rutas de una
+  jornada, $D_{\mathrm{2jor}}$ para rutas de dos jornadas, menos el tiempo final $T$) de cada una de las
+  122~rutas analizadas, agrupadas por experimento. Puntos a la derecha de la
+  línea discontinua (margen positivo) activan la penalización por término
+  anticipado.}
+\label{fig:scatter_margen}
+\end{figure}
+
+La Figura~\ref{fig:analisis_rutas_c4} ilustra la composición real de una
+ruta de una jornada y una de dos jornadas de C4 (E54), diferenciando los tres tipos de arco
+de espera.
+
+% ---- Rutas reales de E150 (C4): ruta de una jornada vs. de dos jornadas ----
+\begin{figure}[H]
+\centering
+%
+% Datos reales: soluciones/run_0001_instance_C4.csv (E150), ruta 6 (corta) y
+% ruta 2 (larga). Escala: x = 0.015 cm/min. Offset de tiempo: 360 min (06:00).
+% Barras de viaje en gris (servicio); tramos de espera coloreados por tipo de
+% arco: A1 azul (conexión directa), A2 rojo (pausa para descanso), A3 verde (relevo).
+%
+\begin{tikzpicture}[x=0.015cm, y=0.9cm, >=Stealth]
+
+% Fila superior: Ruta 2 (larga) — viajes 3,11,19,28,37,47
+\fill[black!25] (7,1.12) rectangle (37,1.72);
+\fill[colorA1!75] (37,1.12) rectangle (152,1.72);
+\fill[colorA1!25] (152,1.12) rectangle (157,1.72);
+\fill[colorA1!75] (157,1.12) rectangle (272,1.72);
+\fill[colorA1!25] (272,1.12) rectangle (273,1.72);
+\fill[colorA1!75] (273,1.12) rectangle (388,1.72);
+\fill[colorA2!70] (388,1.12) rectangle (400,1.72);
+\fill[colorA1!75] (400,1.12) rectangle (515,1.72);
+\fill[colorA3!70] (515,1.12) rectangle (535,1.72);
+\fill[colorA1!75] (535,1.12) rectangle (650,1.72);
+\fill[colorA2!70] (650,1.12) rectangle (661,1.72);
+\fill[colorA1!75] (661,1.12) rectangle (776,1.72);
+\node[left, font=\tiny, black!70, align=center] at (-6,1.42) {Ruta~2\\[-1pt]\tiny(larga)};
+\node[right, font=\tiny, black!55] at (780,1.42) {6~viajes, $T{=}754$ ($D_{\mathrm{2jor}}{=}945$)};
+
+% Fila inferior: Ruta 6 (corta) — viajes 12,21,30,39
+\fill[black!25] (142,0.12) rectangle (172,0.72);
+\fill[colorA1!75] (172,0.12) rectangle (287,0.72);
+\fill[colorA1!25] (287,0.12) rectangle (295,0.72);
+\fill[colorA1!75] (295,0.12) rectangle (410,0.72);
+\fill[colorA2!70] (410,0.12) rectangle (430,0.72);
+\fill[colorA1!75] (430,0.12) rectangle (545,0.72);
+\fill[colorA1!25] (545,0.12) rectangle (561,0.72);
+\fill[colorA1!75] (561,0.12) rectangle (676,0.72);
+\node[left, font=\tiny, black!70, align=center] at (-6,0.42) {Ruta~6\\[-1pt]\tiny(corta)};
+\node[right, font=\tiny, black!55] at (780,0.42) {4~viajes, $T{=}519$ ($D_{\mathrm{1jor}}{=}470$)};
+
+% Ejes
+\draw[->, black!60, thick] (-6,-0.15) -- (800,-0.15)
+  node[right, font=\small] {Hora del día};
+\foreach \xpos/\hhmm in {0/{06:00}, 120/{08:00}, 240/{10:00}, 360/{12:00},
+                          480/{14:00}, 600/{16:00}, 720/{18:00}}{
+  \draw[black!45] (\xpos,-0.22) -- (\xpos,-0.08);
+  \node[below, font=\tiny, black!60] at (\xpos,-0.20) {\hhmm};
+}
+
+% Leyenda (debajo del eje, sin solaparse con las barras)
+\node[draw=gray!45, fill=white, rounded corners=3pt, inner sep=4pt,
+      anchor=north west, align=left, font=\scriptsize] at (0,-0.55) {
+  \textcolor{black!25}{\rule[0.6ex]{5mm}{2pt}}\; Preoperacional \quad
+  \textcolor{colorA1!75}{\rule[0.6ex]{5mm}{2pt}}\; Viaje (servicio) \quad
+  \textcolor{colorA1!25}{\rule[0.6ex]{5mm}{2pt}}\; Espera $A_1$ \\[2pt]
+  \textcolor{colorA2!70}{\rule[0.6ex]{5mm}{2pt}}\; Pausa para descanso $A_2$ \quad
+  \textcolor{colorA3!70}{\rule[0.6ex]{5mm}{2pt}}\; Relevo $A_3$
+};
+
+\end{tikzpicture}
+\caption{Dos rutas reales de la solución de C4 (E54): la Ruta~6 (ruta de una
+  jornada, viajes 12--21--30--39) retorna en etapa~1 con $T=519$, por encima de
+  $D_{\mathrm{1jor}}=470$; la Ruta~2 (ruta de dos jornadas, viajes 3--11--19--28--37--47)
+  encadena los tres tipos de pausa (dos pausas para descanso $A_2$ y, entre
+  las dos jornadas de la ruta, el relevo de conductor representado por el
+  arco $A_3$) y retorna en etapa~3 con $T=754$, $191$~min por debajo de
+  $D_{\mathrm{2jor}}=945$, activando la penalización por término anticipado.}
+\label{fig:analisis_rutas_c4}
+\end{figure}
+
+%------------------------------------------------------------
+\subsubsection{Cobertura de viajes}
+
+El Cuadro~\ref{tab:cobertura} resume la cobertura de viajes obtenida en los cinco
+experimentos.
+
+\begin{table}[H]
+\centering
+\caption{Cobertura de viajes en las soluciones analizadas.}
+\label{tab:cobertura}
+{\footnotesize\setlength{\tabcolsep}{5pt}%
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l l r r r r r r@{}}
+\toprule
+Exp. & Instancia & Viajes & Cubiertos & Sin cubrir & \% cobertura & Rutas & Vehículos \\
+\midrule
+E54 & C4         & 50  & 50  & 0   & $\mathbf{100.0\%}$ & 10 & 10 \\
+E55 & C6         & 60  & 60  & 0   & $\mathbf{100.0\%}$ & 5  & 5  \\
+E56 & C4\_C6     & 110 & 110 & 0   & $\mathbf{100.0\%}$ & 15 & 15 \\
+E57 & C1\_C2 & 848 & 656 & 192 & $77.4\%$            & 41 & 41 \\
+E01 & C1\_C2 & 848 & 772 & 76  & $\mathbf{91.0\%}$   & 50 & 50 \\
+\bottomrule
+\end{tabular*}}
+\end{table}
+
+Las tres instancias de un solo depósito (C4, C6, C4\_C6) alcanzan cobertura
+total con las configuraciones de la Sección~\ref{sec:norel}. En C1\_C2, el
+contraste E57 (config.~C: NoRel~90+B\&C~30, $192$~sin cubrir, $77.4\%$)
+frente a E01 (config.~D extendida: NoRel~240+B\&C~60, $76$~sin cubrir,
+$91.0\%$) confirma, a nivel de rutas, la misma tendencia ya documentada a
+nivel global por el gap en la Sección~\ref{sec:norel} para las corridas originales E38/E40
+($209\to74$ sin cubrir): las cifras exactas de E57/E01 difieren
+ligeramente de esas por el ruido determinístico propio de NoRel ya señalado
+en esa sección (mismo orden de magnitud, misma dirección de mejora), pero la
+conclusión cualitativa es idéntica. Ambos casos comparten además el mismo
+patrón estructural: casi todas sus rutas son largas ($39/41$ en E57, $48/50$
+en E01, frente a $8/10$--$13/15$ en las instancias pequeñas) y cada una
+encadena entre 14 y 18~viajes, muy por encima de los 5--6~viajes por ruta
+típicos de C4/C6/C4\_C6. Es decir, la diferencia entre E57 y E01 no es de
+naturaleza estructural --- ambas configuraciones producen el mismo tipo de
+ruta larga y densamente empaquetada--- sino de disponibilidad de tiempo de
+cálculo, en especial para la heurística NoRel: 90~min bastan para encontrar
+la estructura general de las rutas, pero son insuficientes para alcanzar una
+buena cobertura de los viajes en esta instancia; 240~min, en cambio, permiten
+encontrar soluciones que cubren 116~viajes adicionales, dejando 76 viajes sin
+cubrir ($192\to76$).
+Por otra parte, como se señaló en la Sección~\ref{sec:norel}, tiempos
+superiores de cálculo solamente permiten alcanzar mejoras marginales en el
+número de viajes cubiertos.
+
+La Figura~\ref{fig:scatter_viajes} confirma visualmente el patrón: las rutas
+de C4, C6 y C4\_C6 forman un grupo compacto de 4--9~viajes y 480--920~min,
+mientras que las de C1\_C2 se extienden hasta 18~viajes y ocupan un rango
+de duración claramente superior.
+
+% ---- Scatter viajes por ruta vs. duración de reloj ----
+\begin{figure}[H]
+\centering
+%
+% Datos: analisis/rutas/detalle_rutas.csv, columnas n_viajes y dur_reloj_min.
+% Color por instancia (C1_C2 agrupa E153 y E154).
+% Generado por src/graficos_analisis_tikz.py::generar_scatter_viajes_duracion.
+%
+\input{../analisis/rutas/tikz/scatter_viajes_duracion.tex}
+\caption{Número de viajes por ruta frente a la duración de reloj, coloreado
+  por instancia (122 rutas de las cinco corridas; C1\_C2 agrupa E57 y
+  E01). Las instancias de un solo depósito forman un clúster compacto de
+  pocos viajes por ruta; C1\_C2 se dispersa hacia rutas más largas y
+  numerosas.}
+\label{fig:scatter_viajes}
+\end{figure}
+

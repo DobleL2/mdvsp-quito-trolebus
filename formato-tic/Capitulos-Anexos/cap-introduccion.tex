@@ -1,0 +1,110 @@
+\chapter{Introducción}
+\label{cap:introduccion}
+
+\section{Planteamiento del problema y justificación}
+\label{sec:intro-planteamiento}
+
+Los operadores de sistemas de transporte público deben resolver dos tareas
+importantes dentro de la planificación operativa: la asignación de
+vehículos de la flota y la asignación de conductores, con la finalidad de
+cubrir los viajes programados en el sistema, cumpliendo con restricciones
+operativas en la estructura de las rutas de servicio de las unidades y con
+restricciones contractuales y normativas en la estructura de las jornadas
+de los conductores. Adicionalmente, la programación de flota y conductores
+busca optimizar objetivos como el número de buses requeridos para la
+operación, el tiempo muerto de las unidades, los viajes vacíos, las horas
+suplementarias de los conductores, las diferencias de duración entre las
+distintas jornadas, entre otros.
+
+En la mayoría de los casos reportados en la literatura, esta planificación
+se aborda mediante dos problemas consecutivos
+\cite{IbarraRojas2015}: primero, en el problema de programación de flota
+(Vehicle Scheduling Problem, VSP), se determinan
+las rutas de servicio de los buses; después, en el problema de asignación
+de tareas (Duty Scheduling Problem, DSP), las rutas son divididas en
+tareas de conducción, las cuales son luego recombinadas para formar
+los turnos de los conductores.
+Este esquema operativo presupone una flexibilidad considerable: un conductor
+puede conducir varias unidades durante su jornada y, a la inversa, la ruta
+de un bus puede repartirse entre varios conductores.
+
+En el caso de Quito, las restricciones operativas de la Empresa Pública
+Metropolitana de Transporte de Pasajeros (EPMTPQ) eliminan esa flexibilidad:
+la ruta de cada bus debe ser compartida entre exactamente dos conductores,
+trabajando cada uno en un turno de 8 horas, y cada conductor puede conducir
+solamente un bus durante su jornada. Bajo estas reglas, el problema de
+asignación de conductores pierde grados de libertad —los turnos quedan
+completamente determinados por las rutas de los vehículos—, por lo que las
+condiciones laborales que exige la normativa ecuatoriana (límites de
+conducción continua, descansos obligatorios y jornadas máximas) deben
+garantizarse desde la propia programación de vehículos: cada ruta debe
+incorporar las pausas del conductor y, en las rutas de dos jornadas, un
+punto de relevo en terminal donde se realiza el cambio de turno.
+
+Esta característica —que la estructura de la jornada laboral quede embebida
+en las rutas de los vehículos, en lugar de resolverse en una etapa
+posterior— es la que motiva el presente trabajo: desarrollar un modelo de
+programación de vehículos que incorpore las pausas laborales directamente en
+su formulación, y evaluarlo sobre instancias derivadas de la operación real
+del sistema Trolebús de Quito, un caso de estudio que combina alta demanda,
+múltiples depósitos y una flota numerosa de buses articulados y
+biarticulados.
+
+\section{Objetivo general}
+\label{sec:intro-objetivo-general}
+
+Desarrollar y evaluar un modelo de programación lineal entera mixta (MILP),
+basado en arcos dentro del multigrafo de conexiones de viajes compatibles,
+para el problema de programación de vehículos multidepósito incorporando
+restricciones laborales, aplicado al sistema Trolebús de Quito.
+
+\section{Objetivos específicos}
+\label{sec:intro-objetivos-especificos}
+
+\begin{enumerate}
+  \item Formular el problema a estudiar como un programa lineal entero compacto sobre el
+        multigrafo de conexiones de viajes compatibles, incorporando, en
+        las rutas de las unidades, restricciones propias de la estructura
+        de la jornada laboral de los conductores: duración de la jornada,
+        existencia de pausas, cambios de turno, etc.
+  \item Diseñar y calibrar estrategias de resolución —algoritmo de
+        \emph{Branch and Cut}, heurística NoRel y warm start
+        constructivo— que permitan atacar instancias de gran escala dentro
+        de tiempos de cómputo razonables.
+  \item Evaluar el modelo sobre instancias derivadas de datos de la
+        operación real del sistema Trolebús de Quito
+        (circuitos C1, C2, C4 y C6), de escalas variadas —desde
+        instancias de alrededor de 20 viajes hasta instancias combinadas de
+        848 viajes—, y analizar su desempeño computacional.
+\end{enumerate}
+
+\section{Alcance}
+\label{sec:intro-alcance}
+
+Este trabajo cubre el modelado matemático de un problema de asignación de
+flota que incorpora en las rutas de las unidades restricciones específicas
+de las condicionales laborales que reglamentan los turnos de los
+conductores. El modelo se formula mediante un multigrafo de conexiones de
+viajes compatibles (Capítulo~\ref{cap:modelo}) y su evaluación
+computacional se realiza en instancias derivadas de la operación real del
+Trolebús de Quito (Capítulo~\ref{cap:resultados}). Quedan fuera de su
+alcance la asignación completa de conductores a lo largo de varias
+jornadas (problema de \emph{rostering} multidía), así como las
+extensiones del modelo para abordar aspectos como la robustez de la
+solución ante incertidumbre operacional, o las restricciones adicionales
+relacionadas a las de programación de flotas eléctricas, que se mencionan
+en la literatura pero no se implementan en el modelo desarrollado.
+
+\section{Organización del documento}
+\label{sec:intro-organizacion}
+
+El resto del documento se organiza de la siguiente manera. El
+Capítulo~\ref{cap:marco-teorico} presenta los fundamentos teóricos del VSP,
+el MDVSP, el DSP, y la integración de ambos problemas, así como los
+modelos basados en arcos, estableciendo la
+notación que se usa en los capítulos siguientes. El
+Capítulo~\ref{cap:modelo} desarrolla la formulación MILP completa del modelo
+propuesto para el caso de Quito. El Capítulo~\ref{cap:resultados} documenta
+los experimentos computacionales realizados sobre las instancias derivadas
+de la operación real del Trolebús de Quito. Finalmente, el Capítulo~\ref{cap:conclusiones} presenta las
+conclusiones del trabajo y las recomendaciones para investigaciones futuras.

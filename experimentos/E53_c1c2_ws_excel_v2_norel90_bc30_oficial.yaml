@@ -1,0 +1,54 @@
+# c1c2_ws_excel_v2_norel90_bc30_oficial — brazo WS (Excel real, v2
+# corregido) + NoRel90 + B&C30 (2h). Reemplaza a E172.
+#
+# E172 usaba scripts/construir_warmstart_c1c2_desde_excel.py v1, que
+# reconstruia las rutas por CERCANIA TEMPORAL entre 4 flujos direccionales
+# separados (R/N/L/M) -un error descubierto despues: los codigos de
+# operacion (1R, 1N, 1L, 1M...) SI identifican vehiculos reales completos,
+# rotando durante todo el dia entre las hojas/bloques del Excel. Verificado
+# con la columna ARRIBO (conecta cada tramo con la llegada del tramo
+# anterior del MISMO codigo). v2 agrupa correctamente por codigo real
+# (59 codigos, 842 filas -coincide exacto con el conteo bruto del Excel),
+# y donde la continuidad de deposito se rompe (huecos por viajes sin
+# respaldo en la instancia -circuito C2 generado con frecuencia sintetica
+# distinta a la real) CORTA la secuencia en una sub-ruta nueva en vez de
+# inventar continuidad. Resultado: 74 sub-rutas (21 cortes), 48/74
+# etiquetables, cobertura 653/848 (vs 602/848 de la v1 defectuosa), 0
+# saltos de deposito imposibles.
+#
+# IMPORTANTE: el tau real maximo en esta reconstruccion es 134 min
+# (transicion 0->0, un descanso de mediodia real -mismo patron que el
+# codigo "1L" que ya se habia inspeccionado, gap 10:05->17:15), muy por
+# encima del grafo por defecto (l=60) que uso E172. Se amplia l_1=l_2=l_3
+# a 150 (igual convencion que la familia "norel/ws" historica del proyecto)
+# para que estos arcos existan en el grafo.
+#
+# max_jornadas_cortas=11 (este WS tiene 11 sub-rutas que cierran corto,
+# tras descartar 1 jornada de Recreo que excedia su capacidad de deposito
+# -27 vehiculos- por el corte de saltos de deposito).
+
+exp_id: E177
+instancias: [../instancias/instance_C1_C2.txt]
+warm_start:
+  rutas_csv: ../instancias/referencias/C1_C2_excel_v2/rutas.csv
+  variables_csv: ../instancias/referencias/C1_C2_excel_v2/variables.csv
+output_dir: ../resultados/E177_c1c2_ws_excel_v2_norel90_bc30_oficial
+save_routes: true
+grafo:
+  nu_1: 0
+  l_1: 150
+  nu_2: 0
+  l_2: 150
+  nu_3: 0
+  l_3: 150
+solver:
+  alpha: 50000.0
+  m_h3: [200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0]
+  time_limit: 7200.0
+  norel_heur_time: 5400.0
+  mip_focus: 3
+  heuristics: 0.2
+  presolve: -1
+  cuts: -1
+  max_jornadas_cortas: 11
+  seed: 0

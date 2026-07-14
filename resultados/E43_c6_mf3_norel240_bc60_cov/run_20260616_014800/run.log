@@ -1,0 +1,9 @@
+[01:48:00] Experimento: E139_c6_mf3_norel240_bc60_cov  |  git=4309d45  |  script_version=N/A
+[01:48:00] Instancias=1 combos_solver=1 combos_grafo=1 repeticiones=1 total_corridas=1
+[01:48:00] Warm start: ninguno
+[01:48:00] [1/1] run_0001 -> instance_C6.txt | combo_solver 1 | combo_grafo 1 | rep 1
+[01:48:00]     solver=alpha=50000.0 f_k=None Delta_2=None P1a=None P1b=None P3a=None P3b=None D1j=None D2j=None max_jornadas_cortas=None tl=18000.0 norel=14400.0
+[01:48:00]     grafo=nu1=0 l1=60 nu2=0 l2=60 nu3=0 l3=60 tau_max=60
+[07:03:22]     resultado=status=LIMITE DE TIEMPO obj=12658.0 bound=6213.0 gap=0.5091641649549652 cpu=18920.95s veh=5 no_cub=0 rutas=5
+[07:03:22] Resumen final: corridas=1, corridas_con_rutas=1, mejor_obj=12658.0, mejor_run=run_0001
+[07:03:22] Resultados guardados en: /Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/Modelo/experimentos/E139_c6_mf3_norel240_bc60_cov/run_20260616_014800/resultados.csv

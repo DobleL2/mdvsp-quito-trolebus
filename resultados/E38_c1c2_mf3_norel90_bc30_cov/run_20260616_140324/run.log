@@ -1,0 +1,9 @@
+[14:03:24] Experimento: E142_c1c2_mf3_norel90_bc30_cov  |  git=4309d45  |  script_version=N/A
+[14:03:24] Instancias=1 combos_solver=1 combos_grafo=1 repeticiones=1 total_corridas=1
+[14:03:24] Warm start: ninguno
+[14:03:24] [1/1] run_0001 -> instance_C1_C2.txt | combo_solver 1 | combo_grafo 1 | rep 1
+[14:03:24]     solver=alpha=50000.0 f_k=None Delta_2=None P1a=None P1b=None P3a=None P3b=None D1j=None D2j=None max_jornadas_cortas=None tl=7200.0 norel=5400.0
+[14:03:24]     grafo=nu1=0 l1=60 nu2=0 l2=60 nu3=0 l3=60 tau_max=60
+[16:04:06]     resultado=status=LIMITE DE TIEMPO obj=10744973.0 bound=5705.000000006985 gap=0.999469054040433 cpu=7200.11s veh=40 no_cub=209 rutas=40
+[16:04:06] Resumen final: corridas=1, corridas_con_rutas=1, mejor_obj=10744973.0, mejor_run=run_0001
+[16:04:06] Resultados guardados en: /Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/Modelo/experimentos/E142_c1c2_mf3_norel90_bc30_cov/run_20260616_140324/resultados.csv

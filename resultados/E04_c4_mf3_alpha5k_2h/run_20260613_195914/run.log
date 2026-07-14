@@ -1,0 +1,9 @@
+[19:59:14] Experimento: E117_c4_mf3_alpha5k_2h  |  git=0b4cd58  |  script_version=N/A
+[19:59:14] Instancias=1 combos_solver=1 combos_grafo=1 repeticiones=1 total_corridas=1
+[19:59:14] Warm start: ninguno
+[19:59:14] [1/1] run_0001 -> instance_C4.txt | combo_solver 1 | combo_grafo 1 | rep 1
+[19:59:14]     solver=alpha=5000.0 f_k=None Delta_2=None P1a=None P1b=None P3a=None P3b=None D1j=None D2j=None max_jornadas_cortas=None tl=7200.0 norel=0.0
+[19:59:14]     grafo=nu1=0 l1=60 nu2=0 l2=60 nu3=0 l3=60 tau_max=60
+[21:59:18]     resultado=status=LIMITE DE TIEMPO obj=68498.0 bound=55389.0 gap=0.19137785044818797 cpu=7200.03s veh=9 no_cub=2 rutas=9
+[21:59:18] Resumen final: corridas=1, corridas_con_rutas=1, mejor_obj=68498.0, mejor_run=run_0001
+[21:59:18] Resultados guardados en: /Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/Modelo/experimentos/E117_c4_mf3_alpha5k_2h/run_20260613_195914/resultados.csv

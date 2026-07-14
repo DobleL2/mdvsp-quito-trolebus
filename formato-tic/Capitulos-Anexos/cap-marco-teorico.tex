@@ -1,0 +1,478 @@
+\chapter{Marco Teórico}
+\label{cap:marco-teorico}
+
+\section{Optimización del transporte público y programación de vehículos}
+\label{sec:mt-contexto}
+
+El sistema de \emph{Bus Rapid Transit} (BRT) de Quito —compuesto por los
+corredores Trolebús y Ecovía, con 43~km de longitud
+conjunta y aproximadamente 370.000 pasajeros por día \cite{EPMTPQ2026}— opera
+bajo restricciones de infraestructura, múltiples depósitos y una flota
+numerosa de buses articulados y biarticulados
+\cite{SalazarTorresMDBSPQuito}. La planificación de un sistema de este tipo se
+organiza típicamente en etapas sucesivas:
+diseño de rutas, establecimiento de frecuencias y horarios (\emph{timetabling}),
+programación de vehículos (\emph{vehicle scheduling}) y programación de
+personal (\emph{duty/driver scheduling}). Estas
+etapas están fuertemente interrelacionadas, y su
+coordinación adecuada determina la productividad global del sistema
+\cite{IbarraRojas2015}.
+
+Este capítulo se concentra en las etapas de \emph{programación de vehículos}
+y programación de conductores —problemas que se abordan en el modelo del
+Capítulo~\ref{cap:modelo}— y en los modelos basados en arcos.
+
+\section{El problema de programación de vehículos (VSP)}
+\label{sec:mt-vsp}
+
+El \emph{Vehicle Scheduling Problem} (VSP) consiste en asignar un conjunto de
+viajes con horario fijo a secuencias factibles —\emph{bloques}— operadas por
+vehículos, de manera que cada viaje se cubra exactamente una vez y se
+minimice el costo total, típicamente medido en tamaño de flota y kilómetros
+en vacío (\emph{deadheads}). Un bloque es
+el itinerario diario de un vehículo: comienza con la salida desde el
+depósito, encadena viajes temporalmente compatibles —posiblemente con
+traslados en vacío o esperas intermedias— y termina con el retorno al
+depósito. El VSP presupone una operación basada en horarios
+(\emph{timetable-based}): los tiempos de salida y llegada de cada viaje son
+datos fijos, producidos por la etapa previa de \emph{timetabling}. Cuando la
+operación se define solo por frecuencias, el tamaño de flota puede estimarse
+directamente a partir de los tiempos de ciclo y las frecuencias de cada
+línea \cite{IbarraRojas2015}; el caso relevante para este trabajo es, sin
+embargo, el de horarios fijos.
+
+La definición precisa de una instancia del VSP depende de varios elementos
+estructurales \cite{IbarraRojas2015}: el número de depósitos y la regla de
+retorno (si cada vehículo debe regresar a su depósito de origen o si los
+depósitos pueden compartirse), el número de flotas con sus capacidades y
+costos de operación, la existencia de puntos de descanso donde un vehículo
+puede permanecer entre viajes, y condiciones de operación como el
+\emph{inter-routing} (permitir que un vehículo cubra viajes de líneas
+distintas) y el \emph{deadheading} (traslados en vacío para reposicionar la
+flota). Permitir estas condiciones amplía el espacio de soluciones y evita
+la subutilización de la flota, a costa de un problema combinatorialmente más
+difícil de explorar.
+
+En su versión más simple —un solo depósito, flota homogénea, disponibilidad
+ilimitada—, conocida como \emph{Single-Depot Vehicle Scheduling Problem}
+(SDVSP), el problema se resuelve en tiempo polinomial: admite formulaciones
+equivalentes como problema de asignación, de transporte, de flujo de costo
+mínimo, de \emph{quasi-assignment} y de emparejamiento
+\cite{FrelingEtAl2001,Ahuja1993}, todas
+tratables con algoritmos eficientes de optimización de redes.
+
+Sobre el problema base se han desarrollado, además, variantes que relajan
+alguno de sus supuestos deterministas o tecnológicos. El VSP \emph{robusto}
+reconoce que los tiempos de viaje reales están sujetos a congestión y
+variabilidad, e introduce tiempos de holgura (\emph{buffers}) entre viajes
+consecutivos para absorber retrasos y frenar su propagación en cadena a lo
+largo del bloque \cite{IbarraRojas2015}. El VSP \emph{dinámico} y el
+\emph{re-scheduling} reasignan viajes a vehículos en un horizonte rodante
+cuando ocurre una disrupción —una avería, un accidente, un cierre de vía—
+buscando minimizar el impacto sobre la programación original
+\cite{IbarraRojas2015}. Por último, la programación de flotas eléctricas
+(E-VSP) considera además la autonomía limitada de este tipo de buses y la planificación de las
+recargas, y constituye el área de mayor crecimiento de esta literatura en la
+última década \cite{Perumal2022}. Estas variantes quedan fuera del alcance
+de este trabajo, como se estableció en la Sección~\ref{sec:intro-alcance};
+la extensión que sí resulta central para el caso de Quito es la
+multidepósito, pues con ella la polinomialidad del SDVSP se pierde, como se
+discute a continuación.
+
+\section{El problema multidepósito (MDVSP) y su formulación base}
+\label{sec:mt-mdvsp}
+
+En el \emph{Multi-Depot Vehicle Scheduling Problem} (MDVSP) los vehículos
+parten de varios depósitos, cada uno con una flota limitada, y cada vehículo
+debe regresar al final de su bloque al depósito del que salió. Esta
+extensión, aparentemente menor, cambia la clase de complejidad del problema:
+el MDVSP es NP-hard ya con dos depósitos
+\cite{BertossiCarraresiGallo1987}. El primer método exacto
+fue propuesto por \cite{CarpanetoEtAl1989}, mediante una formulación de
+asignación con restricciones adicionales de conservación de flujo resuelta
+por \emph{branch-and-bound}. Desde entonces, el problema se ha formulado de
+manera predominante de dos formas: como un problema de flujo multiproducto
+(\emph{multicommodity flow}, MCF) o como un problema de partición de
+conjuntos (\emph{set partitioning}, SPP) \cite{Perumal2022}.
+El caso de Quito (Trolebús/Ecovía) corresponde a un MDVSP multi-corredor:
+existen múltiples depósitos y rutas troncales interconectadas, con buses que
+incluso cambian de corredor durante el día.
+
+\paragraph{Formulación de flujo multiproducto.}
+La formulación MCF, descrita originalmente en
+\cite{RibeiroSoumis1994}, asocia a cada depósito $k \in K$ una \emph{red de
+conexiones} $G^k = (V^k, A^k)$, donde $V^k = N \cup \{s_k, t_k\}$ contiene
+un nodo por cada viaje $i \in N$ más una fuente $s_k$ y un sumidero $t_k$
+que representan al depósito, y $A^k$ contiene un arco $(s_k, j)$ por cada
+viaje $j$ (salida del depósito), un arco $(i,j)$ por cada par de viajes que
+un mismo vehículo puede encadenar consecutivamente, y un arco $(i, t_k)$ por
+cada viaje $i$ (retorno al depósito). Cada arco lleva un costo $c^k_{ij}$
+que agrega el costo fijo del vehículo (en los arcos de salida) y los costos
+de traslado en vacío y espera. Con variables binarias $y^k_{ij}$ que valen
+$1$ si un vehículo del depósito $k$ utiliza el arco $(i,j)$, y denotando por
+$C_k$ la flota disponible en $k$, el modelo base es:
+%
+\begin{align}
+  \min\;\; & \sum_{k \in K} \sum_{(i,j) \in A^k} c^{k}_{ij}\, y^{k}_{ij}
+      \label{eq:mt-mcf-obj} \\
+  \text{s.a.}\;\;
+  & \sum_{k \in K}\; \sum_{j\,:\,(i,j) \in A^k} y^{k}_{ij} \;=\; 1
+      && \forall\, i \in N, \label{eq:mt-mcf-cobertura} \\
+  & \sum_{j\,:\,(j,i) \in A^k} y^{k}_{ji} \;-\; \sum_{j\,:\,(i,j) \in A^k} y^{k}_{ij} \;=\; 0
+      && \forall\, i \in N,\; k \in K, \label{eq:mt-mcf-flujo} \\
+  & \sum_{j\,:\,(s_k,j) \in A^k} y^{k}_{s_k j} \;\le\; C_k
+      && \forall\, k \in K, \label{eq:mt-mcf-capacidad} \\
+  & y^{k}_{ij} \in \{0,1\}
+      && \forall\, (i,j) \in A^k,\; k \in K. \label{eq:mt-mcf-binaria}
+\end{align}
+%
+El objetivo \eqref{eq:mt-mcf-obj} minimiza el costo total de la
+programación. Las restricciones \eqref{eq:mt-mcf-cobertura} imponen que cada
+viaje sea cubierto exactamente una vez por exactamente un depósito; las
+restricciones \eqref{eq:mt-mcf-flujo} conservan el flujo por depósito, de
+modo que el vehículo que llega a un viaje es el mismo que parte de él; y las
+restricciones \eqref{eq:mt-mcf-capacidad} acotan el número de vehículos
+despachados desde cada depósito. Toda solución factible se descompone en
+caminos $s_k \leadsto t_k$, cada uno de los cuales corresponde al bloque de
+un vehículo del depósito $k$. La estructura es la de un flujo multiproducto
+porque cada depósito define un producto (\emph{commodity}) independiente que
+comparte con los demás la capacidad de los nodos de viaje.
+
+\paragraph{Formulación de partición de conjuntos.}
+La formulación SPP enumera —implícitamente— el conjunto $B$ de todos los
+bloques factibles, con una variable binaria por bloque y un costo $c_b$, e
+impone que cada viaje pertenezca a exactamente un bloque seleccionado y que
+cada depósito no exceda su flota \cite{Perumal2022}. Como
+el número de bloques factibles crece exponencialmente, esta formulación no
+se maneja de forma explícita sino mediante \emph{column generation}: un
+problema maestro restringido selecciona bloques y uno o más subproblemas de
+camino más corto generan nuevos bloques con costo reducido negativo.
+Ribeiro \& Soumis \cite{RibeiroSoumis1994} fueron los primeros en aplicar este esquema al
+MDVSP, con un subproblema por depósito resuelto por programación dinámica.
+
+\paragraph{Métodos de solución.}
+Para instancias de gran escala, Löbel \cite{Loebel1998} resolvió la relajación
+lineal de la formulación MCF mediante \emph{Lagrangean pricing}, generando
+variables de arco a partir de relajaciones lagrangianas del modelo, con lo
+que obtuvo soluciones de calidad para redes de transporte reales de gran
+tamaño. Hadjar et al. \cite{HadjarMarcotteSoumis2006} combinaron generación de columnas,
+fijación de variables y planos cortantes en un algoritmo de
+\emph{branch-and-cut}. En el terreno heurístico, Pepin et al. \cite{PepinEtAl2009}
+compararon cinco enfoques —\emph{branch-and-cut} truncado, heurística
+lagrangiana, generación de columnas truncada, búsqueda tabú y \emph{large
+neighborhood search}— y concluyeron que la generación de columnas truncada
+produce las mejores soluciones cuando el presupuesto de cómputo lo permite,
+mientras que LNS es la mejor alternativa rápida. Por su parte,
+Kliewer et al. \cite{Kliewer2006} reformularon el MDVSP sobre una red tiempo-espacio que
+agrega los traslados en vacío, reduciendo drásticamente el tamaño del modelo
+y permitiendo resolver instancias grandes con un solver MIP comercial; esta
+representación alternativa se discute en la sección siguiente.
+
+El modelo desarrollado en este trabajo (Capítulo~\ref{cap:modelo}) es una
+extensión directa de la formulación base
+\eqref{eq:mt-mcf-obj}--\eqref{eq:mt-mcf-binaria}: conserva sus variables de
+flujo por depósito, su conservación de flujo \eqref{eq:mt-mcf-flujo} y su
+capacidad \eqref{eq:mt-mcf-capacidad}, pero relaja la cobertura
+\eqref{eq:mt-mcf-cobertura} a una cobertura \emph{suave} con penalización
+por viaje no cubierto, refina cada conexión $(i,j)$ en arcos paralelos
+tipados según la pausa que intercalan (dando lugar a un multigrafo), y añade
+variables de estado que propagan el tiempo de reloj acumulado y la etapa
+de la ruta de cada vehículo a lo largo de la misma.
+
+\section{Modelos basados en arcos: redes de conexiones y redes tiempo-espacio}
+\label{sec:mt-arcos}
+
+Las formulaciones de la sección anterior descansan sobre una representación
+de red subyacente, y en la literatura dominan dos alternativas
+\cite{Perumal2022}. En la \emph{red de conexiones}
+(\emph{connection-based network}) —la empleada por la formulación base
+\eqref{eq:mt-mcf-obj}--\eqref{eq:mt-mcf-binaria} y por este trabajo— los
+nodos son los viajes y cada par de viajes compatibles genera un arco
+explícito, lo que produce del orden de $\mathcal{O}(|N|^2)$ arcos por
+depósito. En la \emph{red tiempo-espacio} (\emph{Time-Space Network}, TSN),
+en cambio, los nodos son eventos $(\text{parada},\, \text{instante})$ de
+llegada o salida, y los traslados en vacío se agregan sobre líneas de
+espera en cada parada, lo que evita considerar explícitamente todas las
+conexiones posibles entre viajes compatibles y reduce drásticamente el
+tamaño de la red \cite{Kliewer2006}. La
+Figura~\ref{fig:mt-conexiones-tsn} ilustra ambas representaciones sobre un
+mismo ejemplo de tres viajes y un depósito. A continuación se desarrolla la
+red de conexiones —cuya notación instancia el Capítulo~\ref{cap:modelo}
+para el caso de Quito— y luego se justifica su elección frente a la TSN.
+
+\begin{figure}[H]
+  \centering
+  % ---------- Panel (a): red de conexiones ----------
+  \begin{tikzpicture}[>=Stealth, font=\small]
+    \node[circle, draw, minimum size=8mm] (s) at (0,0) {$s_0$};
+    \node[draw, minimum width=2.4cm, minimum height=1.0cm, align=center]
+      (i1) at (3.1,0) {$i_1$ \; {\scriptsize A$\,\to\,$B}\\[-1pt]{\scriptsize 06:00--07:00}};
+    \node[draw, minimum width=2.4cm, minimum height=1.0cm, align=center]
+      (i2) at (6.7,0) {$i_2$ \; {\scriptsize B$\,\to\,$A}\\[-1pt]{\scriptsize 07:10--08:30}};
+    \node[draw, minimum width=2.4cm, minimum height=1.0cm, align=center]
+      (i3) at (10.3,0) {$i_3$ \; {\scriptsize A$\,\to\,$B}\\[-1pt]{\scriptsize 09:00--10:30}};
+    \node[circle, draw, minimum size=8mm] (t) at (13.2,0) {$t_0$};
+    % arcos de salida (A0, negro)
+    \draw[->, colorA0] (s) -- (i1);
+    \draw[->, colorA0] (s.north) to[bend left=25] (i2.north west);
+    \draw[->, colorA0] (s.south) to[bend right=32] (i3.south west);
+    % conexiones (azul)
+    \draw[->, colorA1, thick] (i1) -- node[above, yshift=1pt] {\scriptsize $\tau{=}10$} (i2);
+    \draw[->, colorA1, thick] (i2) -- node[above, yshift=1pt] {\scriptsize $\tau{=}30$} (i3);
+    % par incompatible (gris punteado)
+    \draw[->, gray, dashed] (i1.north) to[bend left=28]
+      node[above] {\scriptsize $\tau_{13}=120>\ell$ (sin arco)} (i3.north);
+    % retornos (A4, naranja)
+    \draw[->, colorA4] (i1.south) to[bend right=32] (t.south west);
+    \draw[->, colorA4] (i2.south) to[bend right=25] (t.south west);
+    \draw[->, colorA4] (i3) -- (t);
+  \end{tikzpicture}
+
+  \vspace{1mm}
+  {\small (a) Red de conexiones: un nodo por viaje y un arco por cada par encadenable.}
+
+  \vspace{5mm}
+  % ---------- Panel (b): red tiempo-espacio ----------
+  \begin{tikzpicture}[>=Stealth, font=\small, x=1.0cm, y=1.0cm]
+    % lineas de estacion (tiempo corre a lo largo de cada una)
+    \foreach \y/\nombre in {0/Depósito, 1.5/{Parada A}, 3/{Parada B}} {
+      \draw[gray!50] (-0.75,\y) -- (9.5,\y);
+      \node[anchor=east] at (-0.8,\y) {\scriptsize \nombre};
+    }
+    % marcas de hora (06:00 -> x=0, 1h = 1 unidad x)
+    \foreach \x/\hora in {0/06:00, 1/07:00, 2/08:00, 3/09:00, 4/10:00, 5/11:00} {
+      \draw[gray!60] (\x*1.8,-0.15) -- (\x*1.8,0.15);
+      \node[anchor=north, gray] at (\x*1.8,-0.2) {\scriptsize \hora};
+    }
+    % viajes (lineas gruesas): x = (hora-6)*1.8
+    \draw[->, very thick, colorA1] (0,1.5)    -- node[above, sloped] {\scriptsize $i_1$} (1.8,3);
+    \draw[->, very thick, colorA1] (2.1,3)    -- node[above, sloped] {\scriptsize $i_2$} (4.5,1.5);
+    \draw[->, very thick, colorA1] (5.4,1.5)  -- node[above, sloped] {\scriptsize $i_3$} (8.1,3);
+    % esperas en parada (horizontales)
+    \draw[->, colorA2, thick] (1.8,3) -- (2.1,3);
+    \draw[->, colorA2, thick] (4.5,1.5) -- (5.4,1.5);
+    % pull-out / pull-in (punteados desde/hacia deposito)
+    \draw[->, dashed, colorA0] (-0.6,0) -- (0,1.5);
+    \draw[->, dashed, colorA4] (8.1,3) -- (8.7,0);
+    % leyenda
+    \node[anchor=west] at (0.3,4.1) {\tikz{\draw[very thick, colorA1] (0,0)--(0.5,0);} {\scriptsize viaje}};
+    \node[anchor=west] at (2.4,4.1) {\tikz{\draw[thick, colorA2] (0,0)--(0.5,0);} {\scriptsize espera en parada}};
+    \node[anchor=west] at (5.6,4.1) {\tikz{\draw[dashed, colorA0] (0,0)--(0.5,0);} {\scriptsize salida/retorno al depósito}};
+  \end{tikzpicture}
+
+  \vspace{1mm}
+  {\small (b) Red tiempo-espacio: nodos = eventos (parada, instante); las esperas se
+  agregan sobre la línea de cada parada.}
+
+  \caption{Las dos representaciones de red para el mismo ejemplo (tres viajes,
+  un depósito). En la red de conexiones (a) cada par de viajes compatibles
+  genera un arco explícito, con una variable propia por conexión; en la red
+  tiempo-espacio (b) los viajes son segmentos entre eventos
+  $(\text{parada},\,\text{instante})$ y las esperas y traslados se agregan
+  sobre las líneas de las paradas, reduciendo el número de arcos a costa de
+  perder la conexión individual entre pares de viajes.}
+  \label{fig:mt-conexiones-tsn}
+\end{figure}
+
+\paragraph{Red de conexiones.}
+Sea $N$ el conjunto de viajes y $K$ el conjunto de depósitos. Cada viaje
+$i \in N$ tiene un tiempo de inicio $a_i$ y un tiempo de fin $b_i$. Los
+\textbf{nodos} de la red son los viajes junto con un nodo fuente $s_k$ y un
+nodo sumidero $t_k$ por cada depósito $k \in K$:
+$N \cup \{s_k, t_k : k \in K\}$. Los \textbf{arcos} $A$ representan las
+transiciones factibles entre nodos y se agrupan por tipo, indexado por $l$:
+arcos de \emph{inicio de ruta} ($s_k \to j$), arcos de \emph{conexión}
+entre viajes consecutivos de un mismo vehículo, y arcos de \emph{fin de
+ruta} ($i \to t_k$). Un arco de conexión entre los viajes $i$ y $j$ existe
+solo si el \emph{tiempo muerto} $\tau_{ij} := a_j - b_i$ —el intervalo entre
+el fin de $i$ y el inicio de $j$— cae dentro de una ventana admisible
+$[\nu_l, \ell_l]$ propia de cada tipo de conexión $l$; esta condición
+garantiza que todo arco de la red sea temporalmente factible, sin necesidad de
+restricciones adicionales de consistencia horaria. Para cada nodo $u$ y
+depósito $k$ se define además la incidencia $\delta^+(u,k)$ (arcos salientes)
+y $\delta^-(u,k)$ (arcos entrantes), que sostienen las restricciones de
+conservación de flujo.
+
+Cualquier bloque factible de un vehículo se representa entonces como un
+camino en la red, desde $s_k$ hasta $t_k$. Resolver el VSP equivale a
+encontrar un conjunto de caminos que cubran todos los viajes al menor costo
+—un problema de flujo de costo mínimo con restricciones de capacidad
+\cite{Ahuja1993}—, lo cual permite aprovechar algoritmos
+eficientes de optimización de redes en lugar de formulaciones clásicas
+basadas en variables de decisión puras. La principal ventaja frente a estas
+últimas es que la factibilidad horaria queda embebida en la propia estructura
+del grafo: un arco solo existe si el horario lo permite, en vez de exigirse
+mediante restricciones explícitas \cite{Ahuja1993}.
+
+\paragraph{Red de conexiones frente a red tiempo-espacio.}
+La disyuntiva entre ambas representaciones es un compromiso entre tamaño y
+granularidad. La agregación de la TSN es su gran ventaja en instancias
+masivas: al no enumerar las conexiones viaje a viaje, Kliewer et al. \cite{Kliewer2006}
+resolvieron con un solver MIP comercial instancias multidepósito que
+resultaban inabordables con la red de conexiones equivalente. Pero esa misma
+agregación tiene un costo de expresividad: al fusionar los traslados y
+esperas en flujos agregados por parada, deja de existir una variable
+asociada a la conexión individual entre dos viajes concretos, y con ella la
+posibilidad de asignar a esa conexión un costo o una ventana de tiempo
+propios. La red de conexiones, en cambio, conserva una variable por
+conexión, lo que permite discriminar cada transición según su duración y su
+función dentro de la ruta de servicio. Para el problema de este trabajo esa
+granularidad no es opcional: las pausas laborales exigen distinguir, para un
+mismo par de viajes $(i,j)$, si la espera intermedia actúa como conexión
+directa, como pausa para descanso o como pausa de relevo, cada una con su
+propia ventana admisible y su propia función de costo. Por ello el
+Capítulo~\ref{cap:modelo} adopta la red de conexiones y la refina en un
+\emph{multigrafo}: cada tipo de conexión $l$ da lugar a un conjunto
+específico de arcos —inicio de ruta, conexión directa, pausa para descanso,
+pausa de relevo y fin de ruta—, y la ventana $[\nu_l,\ell_l]$ y el costo
+de cada arco se ajustan a las reglas laborales que se discuten en las
+secciones siguientes.
+
+\section{El problema de programación de conductores (DSP)}
+\label{sec:mt-dsp}
+
+Una vez fijados los bloques de vehículos, la etapa siguiente del proceso de
+planificación asigna el trabajo a los conductores. El \emph{Driver
+Scheduling Problem} (DSP), también llamado \emph{duty scheduling}, define
+los turnos diarios genéricos (\emph{duties}) que cubren el conjunto de
+bloques de vehículos —compuestos de viajes con horario— minimizando el
+costo de los turnos y satisfaciendo las restricciones de la regulación
+laboral \cite{IbarraRojas2015}. Una solución del DSP
+determina la hora de inicio y de fin de la carga de trabajo de cada
+conductor. Las restricciones típicas incluyen la duración máxima del turno,
+las pausas de comida, el máximo de trabajo continuo sin descanso y los
+horarios admisibles de inicio; entre los objetivos usuales están minimizar
+el número de turnos, los tiempos ociosos, la penalización por violación de
+restricciones blandas y el trabajo que queda sin cubrir
+\cite{IbarraRojas2015}.
+
+Un rasgo estructural del DSP, decisivo para este trabajo, es su posición en
+la cadena de planificación: al resolverse después del \emph{timetabling} y
+de la programación de vehículos, su espacio factible queda restringido por
+las soluciones de todas las etapas anteriores —en particular por la forma
+de los bloques que entrega el VSP—, hasta el punto de que puede resultar
+difícil encontrar turnos que satisfagan simultáneamente todas las
+restricciones laborales \cite{IbarraRojas2015}. Un conjunto de bloques
+óptimo en flota puede, por tanto, ser operativamente inservible si sus
+bloques no admiten una partición en turnos legales — el fenómeno ya
+anticipado en la Sección~\ref{sec:intro-planteamiento}.
+
+Las formulaciones comunes del DSP se basan en problemas de partición
+(\emph{set partitioning}) o recubrimiento (\emph{set covering}) de conjuntos:
+cada columna representa un turno factible completo, con su costo, y el
+modelo selecciona un subconjunto de turnos que cubra todos los viajes al
+mínimo costo; la variante de cobertura admite sobre-cubrimiento, lo que
+resulta útil cuando la partición exacta es infactible. Como el número de
+turnos factibles crece de forma exponencial, estas formulaciones no se
+enumeran explícitamente: se reduce a priori el conjunto de turnos
+considerados \cite{SmithWren1988} o se generan columnas dinámicamente
+\cite{DesrochersSoumis1989}, con un subproblema de camino más corto con
+restricciones de recursos que codifica la legislación laboral.
+
+En cuanto a métodos de solución, la generación de columnas domina los
+enfoques exactos, mientras que para instancias grandes se recurre a
+metaheurísticas: búsqueda tabú con restricciones blandas de tiempo máximo
+de trabajo y pausas de comida \cite{ShenKwan2001}, o heurísticas glotonas de
+dos fases empleadas en operación real \cite{TothKresz2013}. Otra línea
+sustituye el set covering clásico —que simplifica aspectos del negocio—
+por formulaciones construidas sobre los criterios reales de la agencia
+operadora, como el trabajo no cubierto y la duración de los turnos de
+trabajo \cite{PortugalEtAl2009}.
+
+Conviene, por último, distinguir el DSP del \emph{Driver Rostering Problem}
+(DRP): el primero produce turnos de un día genérico; el segundo asigna esos
+turnos a conductores concretos a lo largo de un horizonte de planificación
+(por ejemplo, un mes), respetando días libres, límites semanales y rotación
+\cite{IbarraRojas2015}. El \emph{rostering} multidía queda fuera del alcance
+de este trabajo, como se estableció en la Sección~\ref{sec:intro-alcance}.
+Lo esencial para lo que sigue es que la factibilidad del DSP depende
+críticamente de la estructura de los bloques que produce el VSP; cuando,
+además, la regla operativa fija la correspondencia entre conductores y
+vehículo —como en el caso del Trolebús, donde cada bus es operado por
+exactamente dos conductores en turnos de 8 horas—, ambos problemas quedan
+tan acoplados que la vía natural es integrarlos, como se discute en la
+sección siguiente.
+
+\section{Integración vehículo-conductor: pausas laborales}
+\label{sec:mt-vcsp}
+
+Como se argumentó en la sección anterior, resolver el VSP y el DSP en
+secuencia puede producir bloques de vehículos imposibles —o muy costosos—
+de cubrir con turnos legales de conductores. Una posible alternativa
+definida en la literatura es la solución del problema integrado, conocido
+como \emph{Vehicle and Crew Scheduling
+Problem} (VCSP) o \emph{Vehicle and Duty Scheduling Problem} (VDSP), que
+planifica simultáneamente los bloques de vehículos y los turnos de
+conductores. La integración —total o parcial— ofrece
+ahorros significativos frente a la planificación secuencial, a cambio de un
+problema considerablemente más grande y difícil
+\cite{Steinzen2010}.
+
+Entre los enfoques exactos, Haase et al. \cite{HaaseEtAl2001} formulan un set
+partitioning para los turnos de conductores con restricciones laterales
+sobre las variables de flujo de vehículos que garantizan que, a partir de la
+solución de turnos, siempre pueda derivarse después un programa de vehículos
+óptimo; el problema se resuelve por \emph{branch-and-price}.
+Freling et al. \cite{FrelingEtAl2003} combinan formulaciones de
+particionamiento y recubrimiento con
+generación de columnas y heurísticas lagrangianas para versiones urbanas de
+un solo depósito. Para el caso multidepósito, Borndörfer et al. \cite{BorndorferEtAl2008}
+minimizan el costo operativo total con un método de haces sobre la
+relajación lagrangiana, resolviendo instancias reales de hasta 1\,500
+viajes, y Mesquita \& Paias \cite{MesquitaPaias2008} muestran que basta exigir
+integralidad a un subconjunto de las variables, lo que permite resolver la
+relajación por generación de columnas y cerrar la brecha con un
+\emph{branch-and-bound} más ligero.
+
+Una línea de trabajo especialmente relevante para esta tesis es la que
+estudia la integración bajo \emph{acoplamiento conductor–vehículo}.
+Gaffi \& Nonato \cite{GaffiNonato1999} integran el MDVSP y el DSP mediante una heurística de
+relajación lagrangiana sobre un modelo de flujo en red, bajo dos supuestos
+operativos: cada conductor queda asignado al mismo vehículo durante todo el
+período de planificación, y cada pieza de trabajo comienza y termina en el
+mismo depósito. Con ellos, las piezas de trabajo de los conductores
+coinciden con tramos de los bloques de vehículos, lo que hace el problema
+integrado mucho más tratable computacionalmente. De manera similar,
+Valouxis \& Housos \cite{ValouxisHousos2002} exigen que el conductor permanezca con su bus
+durante todo el turno, con límites de trabajo diario y descansos mínimos, y
+resuelven el modelo con búsqueda local y generación de columnas. Estos
+supuestos son exactamente las restricciones operativas de la EPMTPQ
+descritas en la Sección~\ref{sec:intro-planteamiento}: lejos de ser una
+simplificación artificial, el acoplamiento conductor--vehículo está
+documentado en la literatura como un régimen operativo real que, además,
+simplifica la integración.
+
+Un aspecto central de esta integración es incorporar explícitamente las
+pausas del conductor —almuerzo, tiempos de preparación, turnos partidos—
+como restricciones temporales adicionales sobre los bloques de servicio
+\cite{KangChenMeng2019}. En una red de conexiones esto se traduce
+naturalmente en tipos de arco adicionales: una \emph{pausa para descanso} y una
+\emph{pausa de relevo} son, formalmente, arcos de conexión con su propia
+ventana de tiempo muerto admisible $[\nu_l,\ell_l]$, tal como se definió en
+la Sección~\ref{sec:mt-arcos}. El Capítulo~\ref{cap:modelo} adopta exactamente
+este enfoque: las pausas laborales ecuatorianas se
+codifican como los arcos tipados $A_2$ y $A_3$, junto con variables
+auxiliares que propagan el tiempo de reloj acumulado y la etapa de la ruta de
+cada vehículo a lo largo de la misma.
+
+Este es, en definitiva, el posicionamiento del modelo de esta tesis dentro
+de la taxonomía anterior. Bajo la regla operativa de la EPMTPQ, integrar el
+VSP y el DSP no requiere un modelo VCSP completo, con sus dos conjuntos de
+variables (bloques y turnos) y sus restricciones de enlace: dado que los
+turnos quedan completamente determinados por las rutas de los vehículos,
+basta \emph{enriquecer el VSP} para que cada bloque incorpore por
+construcción la estructura de la jornada laboral —pausas, punto de relevo y
+cierre en ruta de una o de dos jornadas—. Así, todo bloque factible del modelo es
+automáticamente descomponible en turnos legales de conductores. Se trata de
+una integración en la línea de los enfoques parciales —que trasladan
+condiciones del DSP a la fase de VSP—, pero que bajo el acoplamiento
+conductor--vehículo de dos turnos por bus resulta, además, exacta.
+
+\bigskip
+\noindent En conjunto, estos cuatro elementos —la formulación clásica del
+VSP/MDVSP, los modelos basados en arcos sobre la red de conexiones, el
+problema de programación de conductores y la integración de las reglas
+laborales en las rutas de los vehículos— constituyen el marco
+conceptual sobre el cual
+se construye la formulación MILP completa presentada en el
+Capítulo~\ref{cap:modelo} para el caso del Trolebús de Quito.

@@ -1,0 +1,39 @@
+# c4_ws_excel_real_norel90_bc30_oficial — brazo WS (Excel real) + NoRel90 + B&C30 (2h)
+# Misma familia oficial que E136/E146 (alpha=50000, m_h3=200, mip_focus=3, grafo
+# defaults l=60, norel_heur_time=5400 + B&C 1800 = 7200s). Diferencia vs E146:
+# el warm start NO es el heuristico "constructivo" (re-corte sintetico), sino el
+# construido desde los datos REALES de la empresa (NEW C4_C6.xlsx), con T
+# calculado por propagacion real + DP de etiquetado (scripts/
+# construir_warmstart_excel_etiquetado.py), regenerado aqui con m_h3=200 plano
+# (igual al resto de la familia, en vez del split interior/cierre usado en el
+# diagnostico rapido E155-E159). Grafo por defecto (l=60) ya es suficiente
+# para el relevo real (~27-38 min) -> no requiere ampliar l_3 como en la
+# familia "plana" (E072-E079, l=15/30) usada en el diagnostico.
+#
+# IMPORTANTE (hallazgo tras el primer intento de esta corrida): con m_h3=200
+# plano, cerrar LARGO (etapa 3) exige 243-252 min de holgura en las 10 rutas
+# reales de C4, por encima del tope oficial (235=15+20+200) -> cierran
+# CORTO (etapa 1) en su lugar, que si cabe (223-232<=235). Esto es un hecho
+# estructural del dataset real bajo esta familia de parametros, no un bug
+# del script. Las 10 rutas cortas exceden max_jornadas_cortas=2 (default) ->
+# se sube explicitamente a 10 aqui. Control correspondiente: E174 (mismo
+# max_jornadas_cortas=10, sin warm start) -no E136, que usa el default=2 y
+# no seria una comparacion justa.
+exp_id: E169
+instancias: [../instancias/instance_C4.txt]
+warm_start:
+  rutas_csv: ../instancias/referencias/C4_excel_etiquetado_v2_mf3cov/rutas.csv
+  variables_csv: ../instancias/referencias/C4_excel_etiquetado_v2_mf3cov/variables.csv
+output_dir: ../resultados/E169_c4_ws_excel_real_norel90_bc30_oficial
+save_routes: true
+solver:
+  alpha: 50000.0
+  m_h3: [200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0, 200.0]
+  time_limit: 7200.0
+  norel_heur_time: 5400.0
+  mip_focus: 3
+  heuristics: 0.2
+  presolve: -1
+  cuts: -1
+  max_jornadas_cortas: 10
+  seed: 0

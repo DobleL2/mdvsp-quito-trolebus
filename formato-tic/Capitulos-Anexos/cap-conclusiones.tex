@@ -1,0 +1,134 @@
+\chapter{Conclusiones y Recomendaciones}
+\label{cap:conclusiones}
+
+\section{Conclusiones}
+
+\begin{enumerate}
+
+  \item Se formuló el problema de programación de vehículos con
+        restricciones laborales como un programa lineal entero mixto
+        compacto sobre un multigrafo de arcos tipados, en el que las etapas de
+        jornada y las pausas del conductor quedan embebidas directamente en la
+        estructura de la ruta. Esto permite que cada ruta factible del modelo
+        sea, por construcción, descomponible en jornadas legales de
+        conductores, sin necesidad de resolver un problema de programación de
+        tripulaciones (DSP) por separado.
+
+  \item La operación real de la Empresa Pública Metropolitana de Transporte de
+        Pasajeros de Quito (EPMTPQ) se cargó como solución inicial factible
+        del modelo en las cuatro instancias evaluadas. Este resultado
+        constituye una validación empírica sólida de la formulación: el
+        espacio factible del modelo contiene la práctica operativa vigente del
+        Trolebús de Quito.
+
+  \item El diseño de ventanas suaves con penalización convexa a trozos cumple
+        su propósito: el solver concentra las conexiones entre viajes cerca de
+        sus tiempos muertos ideales cuando la oferta de viajes lo permite, y
+        solo se aparta de ese ideal cuando hacerlo es necesario para mantener
+        la cobertura. El modelo nunca se vuelve infactible por una pausa mal
+        dimensionada, que es precisamente el comportamiento buscado al
+        reemplazar restricciones duras por penalizaciones.
+
+  \item Entre las estrategias de calibración del solver evaluadas, la
+        configuración \texttt{MIPFocus\,=\,3} (orientada a fortalecer la cota
+        dual) resultó la más robusta: certifica mejores cotas que las demás
+        configuraciones en las instancias de una sola línea y no perjudica el
+        desempeño en las instancias combinadas, por lo que se adoptó como
+        configuración estándar para el resto de los experimentos.
+
+  \item La heurística NoRel tiene un efecto marcadamente asimétrico según la
+        escala de la instancia: en las instancias pequeñas de un solo depósito
+        empeora el gap frente al \emph{branch-and-cut} puro, porque consume
+        tiempo de cómputo sin generar cortes ni avanzar el árbol; en la
+        instancia grande multidepósito, en cambio, es la única estrategia
+        capaz de producir una solución operativa, dado que el
+        \emph{branch-and-cut} puro no logra completar ni la primera
+        ramificación.
+
+  \item El warm start construido a partir de datos operativos reales solo
+        resulta decisivo cuando el cuello de botella de la instancia es la
+        calidad del incumbente inicial. En las instancias de un solo depósito
+        su efecto es nulo o marginal, porque ahí la dificultad proviene de una
+        relajación lineal débil que un mejor punto de partida no puede
+        remediar; en la instancia grande multidepósito, en cambio, reduce los
+        viajes sin cubrir en un 80\,\% frente al mismo experimento sin
+        arranque, porque le permite al solver dedicar el tiempo disponible a
+        refinar la solución en lugar de construirla desde cero.
+
+  \item El modelo escala correctamente en su estructura interna: las
+        instancias reducidas se resuelven a optimalidad probada en segundos o
+        minutos, lo que confirma que los gaps residuales observados en las
+        instancias de mayor tamaño son una limitación de escala del esquema de
+        resolución y no un defecto de la formulación. Esa limitación de escala
+        se explica por el crecimiento cuadrático del número de arcos del
+        multigrafo respecto al número de viajes y depósitos, y por el
+        debilitamiento correspondiente de la relajación lineal en el nodo
+        raíz.
+
+  \item A pesar de no alcanzarse optimalidad certificada en las instancias más
+        grandes, el modelo produce en todos los casos soluciones operativas
+        utilizables: cobertura total en las instancias de una y dos líneas.
+        En la instancia combinada multidepósito se obtuvieron dos resultados
+        destacables por vías distintas: la heurística NoRel con presupuesto
+        extendido (5~h, sin warm start) alcanza una cobertura cercana al
+        91\,\%; y el warm start desde la operación real, con el presupuesto
+        estándar de 2~h, alcanza una cobertura aún mayor, de 97,5\,\% (21 de
+        848 viajes sin cubrir) —este último resultado confirma, ahora en
+        términos de cobertura total, el efecto decisivo del warm start real
+        ya señalado en el punto anterior.
+
+  \item En conjunto, los resultados muestran que es viable incorporar
+        restricciones laborales complejas —rutas de una o dos jornadas,
+        pausas tipadas con ventanas de compatibilidad propias— directamente en
+        una formulación compacta de programación de vehículos, para
+        instancias con hasta alrededor de 100 nodos, en sistemas que operen
+        bajo condiciones similares a las del sistema Trolebús de Quito.
+        Es posible encontrar soluciones con optimalidad probada en
+        instancias de hasta alrededor de 30-40 viajes.
+
+\end{enumerate}
+
+\section{Recomendaciones}
+
+\begin{enumerate}
+
+  \item Explorar formulaciones alternativas para instancias de gran escala,
+        en particular esquemas de generación de columnas sobre una
+        formulación de partición de conjuntos (\emph{set partitioning}), dado
+        que la relajación de flujo multiproducto empleada en este trabajo se
+        debilita considerablemente al crecer el número de viajes y depósitos.
+
+  \item Investigar desigualdades válidas específicas a la estructura de
+        pausas del modelo —por ejemplo, cortes que exploten la compatibilidad
+        entre tipo de arco y etapa— para fortalecer la cota dual en
+        instancias donde la relajación lineal en el nodo raíz es
+        particularmente débil en relación con el valor óptimo.
+
+  \item Extender el modelo a la asignación de conductores a lo largo de un
+        horizonte multidía (\emph{rostering}), que en este trabajo se resolvió
+        jornada a jornada dentro de cada ruta pero no se abordó como problema
+        de planificación a varios días.
+
+  \item Incorporar mecanismos de robustez ante incertidumbre operacional
+        —retrasos, incidentes viales, indisponibilidad de vehículos— de forma
+        que la programación resultante tolere desviaciones respecto al
+        horario planificado sin perder factibilidad.
+
+  \item Adaptar la formulación a flotas de buses eléctricos, agregando
+        restricciones de autonomía y ventanas de recarga que interactúen con
+        las pausas laborales ya modeladas, dada la transición previsible de
+        sistemas BRT como el de Quito hacia flotas electrificadas.
+
+  \item Adoptar el warm start desde datos operativos reales como práctica
+        recomendada específicamente para instancias grandes multidepósito en
+        despliegues futuros del modelo, dado su efecto decisivo en ese
+        régimen; no se justifica el esfuerzo de construir esta solución
+        inicial para instancias pequeñas, donde no aporta mejoras medibles.
+
+  \item Profundizar en la reducción del remanente de viajes sin cubrir en la
+        instancia combinada multidepósito, combinando el warm start desde la
+        operación real con mayores tiempos de cálculo para la heurística NoRel, o con esquemas de
+        descomposición por depósito, como continuación directa de los
+        resultados obtenidos en este trabajo.
+
+\end{enumerate}

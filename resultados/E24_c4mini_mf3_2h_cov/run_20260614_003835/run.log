@@ -1,0 +1,9 @@
+[00:38:35] Experimento: E123_c4mini_mf3_2h_cov  |  git=805de73  |  script_version=N/A
+[00:38:35] Instancias=1 combos_solver=1 combos_grafo=1 repeticiones=1 total_corridas=1
+[00:38:35] Warm start: ninguno
+[00:38:35] [1/1] run_0001 -> instance_C4_mini.txt | combo_solver 1 | combo_grafo 1 | rep 1
+[00:38:35]     solver=alpha=50000.0 f_k=None Delta_2=None P1a=None P1b=None P3a=None P3b=None D1j=None D2j=None max_jornadas_cortas=None tl=7200.0 norel=0.0
+[00:38:35]     grafo=nu1=0 l1=60 nu2=0 l2=60 nu3=0 l3=60 tau_max=60
+[00:39:34]     resultado=status=OPTIMO obj=56465.0 bound=56460.01353952444 gap=8.831064332872859e-05 cpu=58.39s veh=7 no_cub=0 rutas=7
+[00:39:34] Resumen final: corridas=1, corridas_con_rutas=1, mejor_obj=56465.0, mejor_run=run_0001
+[00:39:34] Resultados guardados en: /Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/Modelo/experimentos/E123_c4mini_mf3_2h_cov/run_20260614_003835/resultados.csv

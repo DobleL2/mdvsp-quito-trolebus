@@ -1,0 +1,11 @@
+[11:10:07] Experimento: E171_c4c6_ws_excel_real_norel90_bc30_oficial  |  git=09a7302+dirty  |  script_version=N/A
+[11:10:07] Instancias=1 combos_solver=1 combos_grafo=1 repeticiones=1 total_corridas=1
+[11:10:07] Warm start: /Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/instancias/referencias/C4C6_excel_etiquetado_v2_mf3cov/rutas.csv
+[11:10:07] [1/1] run_0001 -> instance_C4_C6.txt | combo_solver 1 | combo_grafo 1 | rep 1
+[11:10:07]     solver=alpha=50000.0 f_k=None Delta_2=None P1a=None P1b=None P3a=None P3b=None D1j=None D2j=None max_jornadas_cortas=10 tl=7200.0 norel=5400.0
+[11:10:07]     grafo=nu1=0 l1=60 nu2=0 l2=60 nu3=0 l3=60 tau_max=60
+[13:10:07]     resultado=status=LIMITE DE TIEMPO obj=57249.0 bound=11628.0 gap=0.7968872818739178 cpu=7200.06s veh=15 no_cub=0 rutas=15
+[13:10:08]     gantt guardado en: figuras/gantt/E171_c4c6_ws_excel_real_norel90_bc30_oficial/gantt_run_0001_C4_C6.png
+[13:10:09]     gantt_primer_viaje guardado en: figuras/gantt/E171_c4c6_ws_excel_real_norel90_bc30_oficial/gantt_run_0001_C4_C6_primer_viaje.png
+[13:10:09] Resumen final: corridas=1, corridas_con_rutas=1, mejor_obj=57249.0, mejor_run=run_0001
+[13:10:09] Resultados guardados en: /Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/../resultados/E171_c4c6_ws_excel_real_norel90_bc30_oficial/run_20260706_111007/resultados.csv

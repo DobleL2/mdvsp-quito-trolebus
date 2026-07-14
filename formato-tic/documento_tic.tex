@@ -1,0 +1,185 @@
+% =====================================================================
+% Vista previa "standalone" del documento TIC-EPN con cinco capítulos:
+%   Capítulo 1 — Introducción     (Capitulos-Anexos/cap-introduccion)
+%   Capítulo 2 — Marco Teórico    (Capitulos-Anexos/cap-marco-teorico)
+%   Capítulo 3 — Modelo           (Capitulos-Anexos/cap-modelo)
+%   Capítulo 4 — Resultados       (Capitulos-Anexos/cap-resultados)
+%   Capítulo 5 — Conclusiones y Recomendaciones (Capitulos-Anexos/cap-conclusiones)
+% Usa la clase oficial TIC_FC_EPN y añade los paquetes que la clase no
+% carga (booktabs, float, microtype y TikZ para los diagramas).
+%
+% El preview solo-resultados sigue disponible en resultados_tic.tex.
+% =====================================================================
+\documentclass{TIC_FC_EPN}
+
+% ---- Paquetes adicionales no incluidos en la clase ----
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{microtype}
+
+% ---- TikZ (diagramas del modelo y Gantt de resultados) ----
+\usepackage{tikz}
+\usetikzlibrary{
+  arrows.meta, positioning, bending,
+  shapes.geometric, automata,
+  calc, fit, backgrounds,
+  decorations.pathreplacing, decorations.markings,
+  babel
+}
+
+% ---- Colores por tipo de arco (idénticos a modelo_v6 / capítulos) ----
+\definecolor{colorA0}{RGB}{30,30,30}
+\definecolor{colorA1}{RGB}{31,119,180}
+\definecolor{colorA2}{RGB}{214,39,40}
+\definecolor{colorA3}{RGB}{44,160,44}
+\definecolor{colorA4}{RGB}{255,127,14}
+
+% Numerar hasta subsubsection y mostrar hasta subsection en el índice
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\begin{document}
+
+\titulotic{Modelos para la asignación de flota y conductores en los
+  corredores BRT en el sistema de transporte público de
+  Quito\\\vspace{0.3cm}Modelo basado en arcos para el cálculo de rutas de
+  servicio compatibles con los turnos de los conductores}
+\profesion{Ingeniero Matemático}
+\estudiante{Luis Esteban Lapo Vásquez}
+\correoestudiante{\url{luis.lapo@epn.edu.ec}}
+\director{Luis Miguel Torres Carvajal}
+\correodirector{\url{luis.torres@epn.edu.ec}}
+\fecha{DMQ, julio 2026}
+
+\pagestyle{empty}
+\portada
+\certificaciones
+\declaracionautoria
+
+\begin{dedicatoria}
+A Dios, por sostenerme en cada etapa de este camino, por darme fortaleza en
+los momentos difíciles y permitirme llegar hasta aquí.
+
+A mis padres, por su amor incondicional, por cada esfuerzo y sacrificio, y
+por haberme formado con los valores que hoy guían mi vida. Todo lo que soy
+lleva una parte de ustedes, y este logro también les pertenece.
+
+A Viviana, mi compañera de vida, por caminar a mi lado, por creer en mí y
+por motivarme cada día a ser una mejor persona. Gracias por acompañarme con
+amor, paciencia y comprensión, y por estar presente en cada momento,
+especialmente cuando el camino se hizo más difícil.
+
+A mi abuelito, que hoy está en el cielo y que siempre soñó con verme
+convertido en un profesional. Me habría encantado compartir este momento
+contigo, pero llevo tu recuerdo y tu cariño en mi corazón. Este logro es
+también para ti.
+
+A mi abuelita, a quien le agradezco a Dios que siga con vida para poder
+verme concluir mi carrera profesional. Gracias por tu cariño y por estar
+presente en cada etapa de este camino.
+\end{dedicatoria}
+
+\begin{agradecimientos}
+Quiero expresar mi más sincero agradecimiento a mi tutor, Luis Miguel
+Torres, por su paciencia, sus enseñanzas y su acompañamiento durante todo
+este proceso. Gracias por compartir sus conocimientos, por orientarme en
+cada etapa y por brindarme el apoyo necesario para culminar este trabajo.
+
+A mi familia, por ser mi respaldo permanente. A mis hermanos, mis tíos y
+mi abuelita, gracias por sus palabras de aliento, por interesarse en mis
+avances y por hacerme sentir acompañado a lo largo de este camino. Su
+cariño fue una fuente constante de ánimo.
+
+A mi amigo Diego, por todo lo que me enseñó y por estar presente durante
+aquellas largas noches de estudio. Gracias por compartir tus
+conocimientos, por ayudarme cuando las dificultades parecían mayores y
+por hacer más llevaderas tantas jornadas de esfuerzo. Gracias también por
+tu amistad sincera a lo largo de todo este camino.
+
+A mi amigo Joel, con quien he compartido este camino desde que ingresé a
+la universidad. Gracias por tantos años de amistad, por las experiencias
+vividas, por las conversaciones, las alegrías y los desafíos que
+atravesamos juntos durante nuestra formación.
+
+Finalmente, agradezco a todas las personas que formaron parte de esta
+etapa. Cada enseñanza, consejo, conversación y palabra de ánimo dejó una
+huella en este proceso y contribuyó, de alguna manera, a que hoy pueda
+alcanzar esta meta.
+\end{agradecimientos}
+
+\begin{resumen}
+Dos tareas importantes dentro de la planificación operativa del transporte
+público son la programación de la flota vehicular y de las tareas de los
+conductores, problemas conocidos como \emph{Vehicle Scheduling Problem}
+(VSP) y \emph{Duty Scheduling Problem} (DSP). Los mismos consisten en
+diseñar rutas de servicio para las unidades y, asociadas a estas, jornadas
+laborales para los conductores, de tal forma que se cumplan restricciones
+operacionales de la flota y restricciones de índole contractual y legal
+para los turnos de trabajo de los conductores.
+
+En este trabajo se formula un programa lineal entero mixto para resolver
+la asignación simultánea de flota y conductores en el contexto del
+Trolebús de Quito. Las variables de decisión del modelo están asociadas a
+los arcos de un multigrafo de conexiones, cuyos nodos representan viajes y
+depósitos, y cuyos arcos indican cuáles pares ordenados de viajes pueden
+ser cubiertos de manera consecutiva por un mismo bus. El problema consiste
+en buscar un conjunto de caminos, que representan las rutas de servicio de
+las unidades, de tal forma que cada nodo viaje sea cubierto exactamente
+por un camino. Los caminos deben cumplir además restricciones adicionales,
+las cuales codifican los requerimientos sobre las rutas de las unidades y
+las jornadas laborables de los conductores. El modelo se evalúa en
+instancias derivadas de la operación real del Trolebús de Quito, de 20 a
+848 viajes. Para su solución se emplean el algoritmo de
+\emph{Branch-and-Cut} así como una heurística de búsqueda local, ambos
+implementados en un solver comercial.
+
+\vspace{0.3cm}\noindent\textbf{\textit{Palabras clave:}} optimización del
+transporte público, programación integrada de vehículos y conductores,
+programación lineal entera mixta, multigrafo de conexiones.
+\end{resumen}
+
+\begin{resumenEng}
+Two important tasks within the operational planning of public transport
+are vehicle fleet scheduling and driver duty scheduling, problems known as
+the \emph{Vehicle Scheduling Problem} (VSP) and the \emph{Duty Scheduling
+Problem} (DSP). These consist of designing service routes for the
+vehicles and, associated with them, work shifts for the drivers, such
+that the fleet's operational constraints and the contractual and legal
+constraints on drivers' work shifts are satisfied.
+
+This work formulates a mixed-integer linear program to solve the
+simultaneous assignment of fleet and drivers in the context of the Quito
+Trolebús. The model's decision variables are associated with the arcs of
+a connection multigraph, whose nodes represent trips and depots, and
+whose arcs indicate which ordered pairs of trips can be covered
+consecutively by the same bus. The problem consists of finding a set of
+paths, representing the service routes of the vehicles, such that each
+trip node is covered by exactly one path. The paths must also satisfy
+additional constraints, which encode the requirements on the vehicle
+routes and the drivers' work shifts. The model is evaluated on instances
+derived from the real operation of the Quito Trolebús, ranging from 20 to
+848 trips. It is solved using a \emph{Branch-and-Cut} algorithm as well as
+a local search heuristic, both implemented in a commercial solver.
+
+\vspace{0.3cm}\noindent\textbf{\textit{Keywords:}} public transport
+optimization, integrated vehicle and driver scheduling, mixed-integer
+linear programming, connection multigraph.
+\end{resumenEng}
+
+\pagestyle{plain}
+\setcounter{page}{1}
+
+\tableofcontents
+\listoffigures
+\newpage
+
+\include{Capitulos-Anexos/cap-introduccion}  % Capítulo 1 — Introducción
+\include{Capitulos-Anexos/cap-marco-teorico} % Capítulo 2 — Marco Teórico
+\include{Capitulos-Anexos/cap-modelo}        % Capítulo 3 — Modelo
+\include{Capitulos-Anexos/cap-resultados}    % Capítulo 4 — Resultados
+\include{Capitulos-Anexos/cap-conclusiones}  % Capítulo 5 — Conclusiones y Recomendaciones
+
+\bibliographystyle{plain}
+\bibliography{referencias-tic}
+
+\end{document}

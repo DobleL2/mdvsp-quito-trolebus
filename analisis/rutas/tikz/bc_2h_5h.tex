@@ -1,0 +1,35 @@
+\begin{tikzpicture}[x=1cm, y=1cm]
+\draw[->, black!60, thick] (0,0) -- (0,5.300) node[above, font=\small] {Gap [\%]};
+\draw[black!45] (0,0.000) -- (-0.08,0.000);
+\node[left, font=\tiny, black!60] at (-0.12,0.000) {0};
+\draw[black!45] (0,0.909) -- (-0.08,0.909);
+\node[left, font=\tiny, black!60] at (-0.12,0.909) {10};
+\draw[black!45] (0,1.818) -- (-0.08,1.818);
+\node[left, font=\tiny, black!60] at (-0.12,1.818) {20};
+\draw[black!45] (0,2.727) -- (-0.08,2.727);
+\node[left, font=\tiny, black!60] at (-0.12,2.727) {30};
+\draw[black!45] (0,3.636) -- (-0.08,3.636);
+\node[left, font=\tiny, black!60] at (-0.12,3.636) {40};
+\draw[black!45] (0,4.545) -- (-0.08,4.545);
+\node[left, font=\tiny, black!60] at (-0.12,4.545) {50};
+\fill[colorA1!50] (-0.690,0) rectangle (-0.040,1.300);
+\node[above, font=\tiny, black!70] at (-0.365,1.400) {14.3};
+\fill[colorA1!90] (0.040,0) rectangle (0.690,1.145);
+\node[above, font=\tiny, black!70] at (0.365,1.245) {12.6};
+\node[below, font=\small, black!70] at (0.000,-0.15) {C4};
+\fill[colorA1!50] (1.510,0) rectangle (2.160,4.436);
+\node[above, font=\tiny, black!70] at (1.835,4.536) {48.8};
+\fill[colorA1!90] (2.240,0) rectangle (2.890,4.209);
+\node[above, font=\tiny, black!70] at (2.565,4.309) {46.3};
+\node[below, font=\small, black!70] at (2.200,-0.15) {C6};
+\fill[colorA1!50] (3.710,0) rectangle (4.360,2.745);
+\node[above, font=\tiny, black!70] at (4.035,2.845) {30.2};
+\fill[colorA1!90] (4.440,0) rectangle (5.090,2.736);
+\node[above, font=\tiny, black!70] at (4.765,2.836) {30.1};
+\node[below, font=\small, black!70] at (4.400,-0.15) {C4\_C6};
+\node[draw=gray!45, fill=white, rounded corners=3pt, inner sep=4pt,
+      anchor=south west, align=left, font=\scriptsize] at (0,5.700) {%
+  \textcolor{colorA1!50}{\rule[0.6ex]{5mm}{2pt}}\; B\&C 2~h \quad
+  \textcolor{colorA1!90}{\rule[0.6ex]{5mm}{2pt}}\; B\&C 5~h
+};
+\end{tikzpicture}

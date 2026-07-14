@@ -1,0 +1,78 @@
+# Resultado modelo_v4
+
+- Estado: LIMITE DE TIEMPO
+- Objetivo: 12658.0
+- Cota: 5717.0
+- Gap: 0.5483488702796607
+- Tiempo (s): 7200.06
+- Viajes sin cubrir: 0
+- Vehiculos totales: 5
+
+## Rutas
+- Ruta 1: s_0 -> 0 -> 4 -> 8 -> 14 -> 18 -> 23 -> 28 -> 33 -> 39 -> 43 -> 48 -> 53 -> 57 -> t_0
+- Ruta 2: s_0 -> 2 -> 6 -> 10 -> 13 -> 17 -> 22 -> 27 -> 32 -> 36 -> 41 -> 46 -> 51 -> 55 -> 59 -> t_0
+- Ruta 3: s_0 -> 3 -> 7 -> 11 -> 16 -> 21 -> 26 -> 31 -> 37 -> 42 -> 47 -> 52 -> 56 -> t_0
+- Ruta 4: s_0 -> 1 -> 5 -> 9 -> 12 -> 15 -> 20 -> 25 -> 30 -> 35 -> 38 -> 44 -> 49 -> 54 -> 58 -> t_0
+- Ruta 5: s_0 -> 19 -> 24 -> 29 -> 34 -> 40 -> 45 -> 50 -> t_0
+
+## Viajes cubiertos (etapa, T)
+- Viaje 0: etapa=0, T=67.00
+- Viaje 1: etapa=0, T=67.00
+- Viaje 2: etapa=0, T=67.00
+- Viaje 3: etapa=0, T=67.00
+- Viaje 4: etapa=0, T=127.00
+- Viaje 5: etapa=0, T=127.00
+- Viaje 6: etapa=0, T=127.00
+- Viaje 7: etapa=0, T=127.00
+- Viaje 8: etapa=0, T=187.00
+- Viaje 9: etapa=1, T=187.00
+- Viaje 10: etapa=1, T=190.00
+- Viaje 11: etapa=0, T=193.00
+- Viaje 12: etapa=1, T=241.00
+- Viaje 13: etapa=1, T=244.00
+- Viaje 14: etapa=1, T=292.00
+- Viaje 15: etapa=1, T=295.00
+- Viaje 16: etapa=1, T=277.00
+- Viaje 17: etapa=1, T=304.00
+- Viaje 18: etapa=1, T=346.00
+- Viaje 19: etapa=0, T=67.00
+- Viaje 20: etapa=1, T=355.00
+- Viaje 21: etapa=1, T=337.00
+- Viaje 22: etapa=1, T=364.00
+- Viaje 23: etapa=1, T=406.00
+- Viaje 24: etapa=0, T=127.00
+- Viaje 25: etapa=1, T=415.00
+- Viaje 26: etapa=1, T=397.00
+- Viaje 27: etapa=1, T=424.00
+- Viaje 28: etapa=1, T=466.00
+- Viaje 29: etapa=0, T=187.00
+- Viaje 30: etapa=1, T=475.00
+- Viaje 31: etapa=1, T=457.00
+- Viaje 32: etapa=1, T=484.00
+- Viaje 33: etapa=2, T=526.00
+- Viaje 34: etapa=0, T=253.00
+- Viaje 35: etapa=2, T=547.00
+- Viaje 36: etapa=2, T=550.00
+- Viaje 37: etapa=2, T=553.00
+- Viaje 38: etapa=2, T=601.00
+- Viaje 39: etapa=3, T=634.00
+- Viaje 40: etapa=1, T=361.00
+- Viaje 41: etapa=3, T=634.00
+- Viaje 42: etapa=3, T=631.00
+- Viaje 43: etapa=3, T=688.00
+- Viaje 44: etapa=3, T=685.00
+- Viaje 45: etapa=1, T=421.00
+- Viaje 46: etapa=3, T=694.00
+- Viaje 47: etapa=3, T=691.00
+- Viaje 48: etapa=3, T=748.00
+- Viaje 49: etapa=3, T=745.00
+- Viaje 50: etapa=1, T=481.00
+- Viaje 51: etapa=3, T=754.00
+- Viaje 52: etapa=3, T=751.00
+- Viaje 53: etapa=3, T=808.00
+- Viaje 54: etapa=3, T=805.00
+- Viaje 55: etapa=3, T=806.00
+- Viaje 56: etapa=3, T=807.00
+- Viaje 57: etapa=3, T=868.00
+- Viaje 58: etapa=3, T=869.00
+- Viaje 59: etapa=3, T=871.00

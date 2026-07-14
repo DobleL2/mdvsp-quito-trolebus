@@ -1,0 +1,9 @@
+[04:46:58] Experimento: E110_c4c6_mf0_2h_cov  |  git=f0519b3  |  script_version=N/A
+[04:46:58] Instancias=1 combos_solver=1 combos_grafo=1 repeticiones=1 total_corridas=1
+[04:46:58] Warm start: ninguno
+[04:46:58] [1/1] run_0001 -> instance_C4_C6.txt | combo_solver 1 | combo_grafo 1 | rep 1
+[04:46:58]     solver=alpha=50000.0 f_k=None Delta_2=None P1a=None P1b=None P3a=None P3b=None D1j=None D2j=None max_jornadas_cortas=None tl=7200.0 norel=0.0
+[04:46:58]     grafo=nu1=0 l1=60 nu2=0 l2=60 nu3=0 l3=60 tau_max=60
+[06:46:59]     resultado=status=LIMITE DE TIEMPO obj=74331.0 bound=51865.0 gap=0.30224267129461424 cpu=7200.04s veh=15 no_cub=0 rutas=15
+[06:46:59] Resumen final: corridas=1, corridas_con_rutas=1, mejor_obj=74331.0, mejor_run=run_0001
+[06:46:59] Resultados guardados en: /Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/Modelo/experimentos/E110_c4c6_mf0_2h_cov/run_20260613_044658/resultados.csv

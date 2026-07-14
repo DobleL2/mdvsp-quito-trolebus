@@ -1,0 +1,11 @@
+[20:18:05] Experimento: E175_c4c6_control_maxcortas10_norel90_bc30_oficial  |  git=09a7302+dirty  |  script_version=N/A
+[20:18:05] Instancias=1 combos_solver=1 combos_grafo=1 repeticiones=1 total_corridas=1
+[20:18:05] Warm start: ninguno
+[20:18:05] [1/1] run_0001 -> instance_C4_C6.txt | combo_solver 1 | combo_grafo 1 | rep 1
+[20:18:05]     solver=alpha=50000.0 f_k=None Delta_2=None P1a=None P1b=None P3a=None P3b=None D1j=None D2j=None max_jornadas_cortas=10 tl=7200.0 norel=5400.0
+[20:18:05]     grafo=nu1=0 l1=60 nu2=0 l2=60 nu3=0 l3=60 tau_max=60
+[22:28:31]     resultado=status=LIMITE DE TIEMPO obj=57074.0 bound=11627.0 gap=0.7962820198338985 cpu=7826.19s veh=15 no_cub=0 rutas=15
+[22:28:32]     gantt guardado en: figuras/gantt/E175_c4c6_control_maxcortas10_norel90_bc30_oficial/gantt_run_0001_C4_C6.png
+[22:28:33]     gantt_primer_viaje guardado en: figuras/gantt/E175_c4c6_control_maxcortas10_norel90_bc30_oficial/gantt_run_0001_C4_C6_primer_viaje.png
+[22:28:33] Resumen final: corridas=1, corridas_con_rutas=1, mejor_obj=57074.0, mejor_run=run_0001
+[22:28:33] Resultados guardados en: /Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/../resultados/E175_c4c6_control_maxcortas10_norel90_bc30_oficial/run_20260706_201805/resultados.csv

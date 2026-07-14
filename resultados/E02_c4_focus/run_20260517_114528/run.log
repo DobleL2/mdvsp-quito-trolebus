@@ -1,0 +1,21 @@
+[11:45:28] Experimento: exp_c4_focus
+[11:45:28] Instancias=1 combos_solver=1 combos_grafo=4 repeticiones=1 total_corridas=4
+[11:45:28] Warm start: ninguno
+[11:45:28] [1/4] run_0001 -> instance_C4.txt | combo_solver 1 | combo_grafo 1 | rep 1
+[11:45:28]     solver=alpha=1000.0 f_k=100.0 Delta_2=200.0 P1a=15.0 P1b=15.0 P3a=10.0 P3b=15.0 D1j=-1.0 D2j=-1.0 max_jornadas_cortas=2 tl=900.0 norel=0.0
+[11:45:28]     grafo=nu1=0 l1=90 nu2=0 l2=30 nu3=0 l3=30 tau_max=90
+[11:52:30]     resultado=status=OPTIMO obj=7294.0 bound=7294.0 gap=0.0 cpu=422.35s veh=9 no_cub=2 rutas=9
+[11:52:30] [2/4] run_0002 -> instance_C4.txt | combo_solver 1 | combo_grafo 2 | rep 1
+[11:52:30]     solver=alpha=1000.0 f_k=100.0 Delta_2=200.0 P1a=15.0 P1b=15.0 P3a=10.0 P3b=15.0 D1j=-1.0 D2j=-1.0 max_jornadas_cortas=2 tl=900.0 norel=0.0
+[11:52:30]     grafo=nu1=0 l1=90 nu2=0 l2=30 nu3=0 l3=30 tau_max=90
+[11:59:27]     resultado=status=OPTIMO obj=7294.0 bound=7294.0 gap=0.0 cpu=417.27s veh=9 no_cub=2 rutas=9
+[11:59:27] [3/4] run_0003 -> instance_C4.txt | combo_solver 1 | combo_grafo 3 | rep 1
+[11:59:27]     solver=alpha=1000.0 f_k=100.0 Delta_2=200.0 P1a=15.0 P1b=15.0 P3a=10.0 P3b=15.0 D1j=-1.0 D2j=-1.0 max_jornadas_cortas=2 tl=900.0 norel=0.0
+[11:59:27]     grafo=nu1=0 l1=60 nu2=0 l2=30 nu3=0 l3=30 tau_max=60
+[12:14:28]     resultado=status=LIMITE DE TIEMPO obj=7559.0 bound=6222.0 gap=0.17687524804868135 cpu=900.02s veh=9 no_cub=3 rutas=9
+[12:14:28] [4/4] run_0004 -> instance_C4.txt | combo_solver 1 | combo_grafo 4 | rep 1
+[12:14:28]     solver=alpha=1000.0 f_k=100.0 Delta_2=200.0 P1a=15.0 P1b=15.0 P3a=10.0 P3b=15.0 D1j=-1.0 D2j=-1.0 max_jornadas_cortas=2 tl=900.0 norel=0.0
+[12:14:28]     grafo=nu1=0 l1=60 nu2=0 l2=30 nu3=0 l3=30 tau_max=60
+[12:29:28]     resultado=status=LIMITE DE TIEMPO obj=7559.0 bound=6018.0 gap=0.20386294483397005 cpu=900.01s veh=9 no_cub=3 rutas=9
+[12:29:28] Resumen final: corridas=4, corridas_con_rutas=4, mejor_obj=7294.0, mejor_run=run_0001
+[12:29:28] Resultados guardados en: /Users/luis/Desktop/UNIVERSIDAD/PASANTIA_optimizacion/Tesis/experimentos/../Modelo/experimentos/exp_c4_focus/run_20260517_114528/resultados.csv

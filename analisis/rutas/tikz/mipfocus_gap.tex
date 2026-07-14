@@ -1,0 +1,47 @@
+\begin{tikzpicture}[x=1cm, y=1cm]
+\draw[->, black!60, thick] (0,0) -- (0,5.500) node[above, font=\small] {Gap [\%]};
+\draw[black!45] (0,0.000) -- (-0.08,0.000);
+\node[left, font=\tiny, black!60] at (-0.12,0.000) {0};
+\draw[black!45] (0,0.867) -- (-0.08,0.867);
+\node[left, font=\tiny, black!60] at (-0.12,0.867) {10};
+\draw[black!45] (0,1.733) -- (-0.08,1.733);
+\node[left, font=\tiny, black!60] at (-0.12,1.733) {20};
+\draw[black!45] (0,2.600) -- (-0.08,2.600);
+\node[left, font=\tiny, black!60] at (-0.12,2.600) {30};
+\draw[black!45] (0,3.467) -- (-0.08,3.467);
+\node[left, font=\tiny, black!60] at (-0.12,3.467) {40};
+\draw[black!45] (0,4.333) -- (-0.08,4.333);
+\node[left, font=\tiny, black!60] at (-0.12,4.333) {50};
+\draw[black!45] (0,5.200) -- (-0.08,5.200);
+\node[left, font=\tiny, black!60] at (-0.12,5.200) {60};
+\fill[colorA1!80] (-0.660,0) rectangle (-0.240,1.525);
+\fill[colorA2!80] (-0.210,0) rectangle (0.210,4.524);
+\fill[colorA3!80] (0.240,0) rectangle (0.660,2.617);
+\node[below, font=\small, black!70] at (0.000,-0.15) {mf0};
+\fill[colorA1!80] (1.040,0) rectangle (1.460,2.808);
+\fill[colorA2!80] (1.490,0) rectangle (1.910,4.749);
+\fill[colorA3!80] (1.940,0) rectangle (2.360,2.895);
+\node[below, font=\small, black!70] at (1.700,-0.15) {mf1};
+\fill[colorA1!80] (2.740,0) rectangle (3.160,1.560);
+\fill[colorA2!80] (3.190,0) rectangle (3.610,4.550);
+\fill[colorA3!80] (3.640,0) rectangle (4.060,2.652);
+\node[below, font=\small, black!70] at (3.400,-0.15) {mf2};
+\fill[colorA1!80] (4.440,0) rectangle (4.860,1.239);
+\fill[colorA2!80] (4.890,0) rectangle (5.310,4.229);
+\fill[colorA3!80] (5.340,0) rectangle (5.760,2.617);
+\node[below, font=\small, black!70] at (5.100,-0.15) {mf3};
+\fill[colorA1!80] (6.140,0) rectangle (6.560,1.387);
+\fill[colorA2!80] (6.590,0) rectangle (7.010,4.533);
+\fill[colorA3!80] (7.040,0) rectangle (7.460,2.626);
+\node[below, font=\small, black!70] at (6.800,-0.15) {cuts2};
+\fill[colorA1!80] (7.840,0) rectangle (8.260,1.369);
+\fill[colorA2!80] (8.290,0) rectangle (8.710,4.377);
+\fill[colorA3!80] (8.740,0) rectangle (9.160,2.643);
+\node[below, font=\small, black!70] at (8.500,-0.15) {cuts3};
+\node[draw=gray!45, fill=white, rounded corners=3pt, inner sep=4pt,
+      anchor=south west, align=left, font=\scriptsize] at (0,5.900) {%
+  \textcolor{colorA1!80}{\rule[0.6ex]{5mm}{2pt}}\; C4 \quad
+  \textcolor{colorA2!80}{\rule[0.6ex]{5mm}{2pt}}\; C6 \quad
+  \textcolor{colorA3!80}{\rule[0.6ex]{5mm}{2pt}}\; C4\_C6
+};
+\end{tikzpicture}

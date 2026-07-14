@@ -1,0 +1,31 @@
+\begin{tikzpicture}[x=1cm, y=1cm]
+\draw[->, black!60, thick] (0,0) -- (7.800,0) node[right, font=\small] {$\alpha$ (escala log)};
+\draw[->, black!60, thick] (0,0) -- (0,5.300) node[above, font=\small] {Gap [\%]};
+\draw[black!45] (0.395,0) -- (0.395,-0.08);
+\node[below, font=\tiny, black!60] at (0.395,-0.12) {1k};
+\draw[black!45] (3.154,0) -- (3.154,-0.08);
+\node[below, font=\tiny, black!60] at (3.154,-0.12) {5k};
+\draw[black!45] (4.342,0) -- (4.342,-0.08);
+\node[below, font=\tiny, black!60] at (4.342,-0.12) {10k};
+\draw[black!45] (7.101,0) -- (7.101,-0.08);
+\node[below, font=\tiny, black!60] at (7.101,-0.12) {50k};
+\draw[black!45] (0,0.000) -- (-0.08,0.000);
+\node[left, font=\tiny, black!60] at (-0.12,0.000) {0};
+\draw[black!45] (0,1.136) -- (-0.08,1.136);
+\node[left, font=\tiny, black!60] at (-0.12,1.136) {5};
+\draw[black!45] (0,2.273) -- (-0.08,2.273);
+\node[left, font=\tiny, black!60] at (-0.12,2.273) {10};
+\draw[black!45] (0,3.409) -- (-0.08,3.409);
+\node[left, font=\tiny, black!60] at (-0.12,3.409) {15};
+\draw[black!45] (0,4.545) -- (-0.08,4.545);
+\node[left, font=\tiny, black!60] at (-0.12,4.545) {20};
+\draw[colorA2!80, thick] (0.395,1.250) -- (3.154,4.341) -- (4.342,3.659) -- (7.101,3.250);
+\fill[colorA2!85] (0.395,1.250) circle (0.06);
+\node[below, font=\tiny, black!70, align=center] at (0.395,0.700) {gap${=}5.5\%$\\sin cub.${=}30$};
+\fill[colorA2!85] (3.154,4.341) circle (0.06);
+\node[above, font=\tiny, black!70, align=center] at (3.154,4.541) {gap${=}19.1\%$\\sin cub.${=}2$};
+\fill[colorA2!85] (4.342,3.659) circle (0.06);
+\node[above, font=\tiny, black!70, align=center] at (4.342,3.859) {gap${=}16.1\%$\\sin cub.${=}0$};
+\fill[colorA2!85] (7.101,3.250) circle (0.06);
+\node[above, font=\tiny, black!70, align=center] at (7.101,3.450) {gap${=}14.3\%$\\sin cub.${=}0$};
+\end{tikzpicture}

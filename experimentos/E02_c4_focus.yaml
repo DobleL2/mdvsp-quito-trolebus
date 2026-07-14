@@ -1,0 +1,76 @@
+nombre_experimento: exp_c4_focus
+exp_id: E017
+script_version: modelo-v4
+
+# Experimento de seguimiento basado en exp_c4_grafo_sweep.
+#
+# HALLAZGOS PREVIOS:
+#   Mejor óptimo probado : run 0013 (l1=90, l2=15) → obj=7385 (ÓPTIMO, 25.1s)
+#   Pero el verdadero óptimo puede ser menor: run 0004 (l1=15, l2=90) encontró
+#   incumbente 6941 (mejor que 7385) con gap=77% y 300s — aún no probado óptimo.
+#
+#   Candidatos más prometedores por menor gap:
+#     run 0014 (l1=90, l2=30): obj=7294, bound=5502, gap=24.6% ← PRIORIDAD #1
+#     run 0010 (l1=60, l2=30): obj=7559, bound=4970, gap=34.3% ← PRIORIDAD #2
+#
+#   El óptimo real de C4 con 2 sin cubrir está garantizado en [5502, 6941].
+#   Con más tiempo, run 0014 es el candidato más probable a cerrarlo.
+#
+# OBJETIVO:
+#   Dar 3× más tiempo a los dos runs con menor gap para intentar cerrarlos a óptimo
+#   o reducirlos significativamente. Sin NoRel: el bound ya es razonable y B&B puro
+#   es más efectivo para cerrar cuando el gap es pequeño.
+#
+# CORRIDAS: 2 (grafo_sweep l1 × l2, solver fijo)
+#   run 1: l1=90, l2=30, time_limit=900s  (gap 24.6% → candidato a óptimo)
+#   run 2: l1=60, l2=30, time_limit=900s  (gap 34.3% → segundo candidato)
+# TIEMPO ESTIMADO: ~30 min
+
+instancias:
+  - ../instancias/instance_C4.txt
+
+output_dir: ../resultados/E017_c4_focus
+save_routes: true
+repeticiones: 1
+
+grafo:
+  nu_1: 0
+  l_1: 90
+  nu_2: 0
+  l_2: 30
+  nu_3: 0
+  l_3: 30
+
+grafo_sweep:
+  l_1: [90, 60]
+  l_2: [30, 30]
+
+solver:
+  alpha: 1000.0
+  beta_h1: [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0]
+  beta_h2: [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
+  beta_h3: [40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0, 40.0]
+  m_h1: [15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0, 15.0]
+  m_h2: [20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
+  f_k: 100.0
+  Delta_2: 200.0
+  Delta_3: 60.0
+  P1a: 15.0
+  P1b: 15.0
+  P2: 30.0
+  P3a: 10.0
+  P3b: 15.0
+  D1j: -1.0
+  D2j: -1.0
+  max_jornadas_cortas: 2
+  time_limit: 900.0
+  mip_gap: 0.0001
+  threads: 0
+  verbose: false
+  mip_focus: 1
+  heuristics: 0.05
+  presolve: -1
+  cuts: -1
+  norel_heur_time: 0.0
+
+sweep: {}
